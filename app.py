@@ -26,7 +26,7 @@ else:
         scraper = Property24Scraper(
             base_url="https://www.property24.com/for-sale/advanced-search/results?sp=cid%3d767%2c3%2c7%2c8%2c5%26pf%3d300000%26pt%3d700000&PropertyCategory=House%2cApartmentOrFlat",
             start_page=1,
-            end_page=10  # Limit for test speed
+            end_page=3  # Limit for test speed
         )
         df = scraper.scrape()
         if not df.empty:
