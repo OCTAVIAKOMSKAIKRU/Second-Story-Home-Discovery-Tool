@@ -1,57 +1,20 @@
-Title,Price,Suburb,Address,City,Bedrooms,Bathrooms,Parking,Size,URL,Agent
-,629900,Ferndale,323 Surrey,Gauteng,1.0,1.0,1.0,36 m²,https://www.property24.com/for-sale/ferndale/randburg/gauteng/4406/116060258?plId=2048109&plt=3&plsIds=2077704,
-,695000,Amberfield,125 Reddersburg Street,Gauteng,2.0,1.0,1.0,79 m²,https://www.property24.com/for-sale/amberfield/centurion/gauteng/579/115883962?plId=2046571&plt=3&plsIds=2076239,
-1 Bedroom Apartment,680000,Ferndale,"178 Brushwood, 550 West Avenue",Gauteng,1.0,1.0,1.0,53 m²,https://www.property24.com/for-sale/ferndale/randburg/gauteng/4406/116059327?plId=2049154&plt=4,Estate Agency profile for Renprop Residential
-1 Bedroom Apartment,475000,Ferndale,"33 456 Cypress, 4 Cypress Avenue",Gauteng,1.0,1.0,1.0,33 m²,https://www.property24.com/for-sale/ferndale/randburg/gauteng/4406/116027068?plId=2049156&plt=4,Estate Agency profile for Renprop Residential
-2 Bedroom Apartment,599000,Ferndale,"17 Ss Montego, 431 Cork Avenue",Gauteng,2.0,1.0,2.0,66 m²,https://www.property24.com/for-sale/ferndale/randburg/gauteng/4406/116076270,Estate Agency profile for RE/MAX Masters - Bryanston
-2 Bedroom Apartment,475000,Windsor East,59 Viscounts Avenue,Gauteng,2.0,,2.0,115 m²,https://www.property24.com/for-sale/windsor-east/randburg/gauteng/4522/116064848,Estate Agency profile for Rawson Properties Northcliff
-2 Bedroom Apartment,585000,Noordheuwel,356 Paardekraal Drive,Gauteng,2.0,1.0,2.0,64 m²,https://www.property24.com/for-sale/noordheuwel/krugersdorp/gauteng/940/116040308,
-2 Bedroom Apartment,635000,Die Hoewes,"La Comores, 250 Jean Avenue",Gauteng,2.0,1.0,1.0,58 m²,https://www.property24.com/for-sale/die-hoewes/centurion/gauteng/433/115692727?plId=2027948&plt=4,Estate Agency profile for Outlook Properties
-2 Bedroom Apartment,699000,Allen's Nek,,Gauteng,2.0,1.0,2.0,68 m²,https://www.property24.com/for-sale/allens-nek/roodepoort/gauteng/839/115965303?plId=2044423&plt=4,Estate Agency profile for Earth Zone Properties
-2 Bedroom Apartment,580000,Weltevreden Park,825 Rugby St,Gauteng,2.0,1.0,2.0,55 m²,https://www.property24.com/for-sale/weltevreden-park/roodepoort/gauteng/1593/116075251,Estate Agency profile for eProperty.Net
-2 Bedroom Apartment,560000,Sharonlea,667 Malibongwe Drive,Gauteng,2.0,1.0,1.0,44 m²,https://www.property24.com/for-sale/sharonlea/randburg/gauteng/4296/116038518,Estate Agency profile for Real Estate Services
-1 Bedroom Apartment,660000,Helderkruin,"70 Printers Loft, 2 Baanbreker Avenue",Gauteng,1.0,1.0,2.0,57 m²,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/116078358,
-2 Bedroom Apartment,670000,Randburg Central,313 Main Avenue,Gauteng,2.0,1.0,1.0,63 m²,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/116025073,Estate Agency profile for Real Estate Services
-2 Bedroom Apartment,580000,Florida,"54 Florida Cabanas, 4 Second Avenue",Gauteng,2.0,1.0,2.0,70 m²,https://www.property24.com/for-sale/florida/roodepoort/gauteng/1574/116073618,
-2 Bedroom House,519000,Honeypark,"8 Ss Honeygrove, 5 Colleen Road",Gauteng,2.0,1.0,1.0,17 013 m²,https://www.property24.com/for-sale/honeypark/roodepoort/gauteng/14262/116028336,Estate Agency profile for RE/MAX Masters - Bryanston
-Villa Grigio    Development in Amberfield,698880862680,,,Gauteng,,,,,https://www.property24.com/new-developments-for-sale/amberfield/centurion/gauteng/villa-grigio/579/4791,
-2 Bedroom Apartment,649000,Allen's Nek,"69 Panorama View, 877 Eiland Avenue",Gauteng,2.0,1.0,2.0,58 m²,https://www.property24.com/for-sale/allens-nek/roodepoort/gauteng/839/116028364,Estate Agency profile for RE/MAX Masters - Bryanston
-2 Bedroom Apartment,555000,Horison,"16 Montaque Gardens Complex, 31 Judd Street",Gauteng,2.0,1.0,2.0,59 m²,https://www.property24.com/for-sale/horison/roodepoort/gauteng/718/115772300,
-1 Bedroom Apartment,370000,Windsor East,6 Gloucester 9 Knights Avenue,Gauteng,1.0,1.0,2.0,63 m²,https://www.property24.com/for-sale/windsor-east/randburg/gauteng/4522/116068636,
-2 Bedroom Apartment,555000,Horison,"16 Montaque Gardens Complex, 31 Judd Street",Gauteng,2.0,1.0,2.0,59 m²,https://www.property24.com/for-sale/horison/roodepoort/gauteng/718/116073486,
-2 Bedroom Apartment,480000,Witpoortjie,"6 Barbara Mansions, 42 Mc Grath Avenue",Gauteng,2.0,1.0,1.0,56 m²,https://www.property24.com/for-sale/witpoortjie/roodepoort/gauteng/813/116071512,
-1 Bedroom Apartment,699000,Ferndale,"5 456 Cypress, 456 Vale Avenue",Gauteng,1.0,1.0,1.0,36 m²,https://www.property24.com/for-sale/ferndale/randburg/gauteng/4406/116050954,Estate Agency profile for Vartrust Real Estate
-2 Bedroom Apartment,600000,Honeypark,,Gauteng,2.0,1.0,1.0,51 m²,https://www.property24.com/for-sale/honeypark/roodepoort/gauteng/14262/115943597?plId=2032077&plt=4,Estate Agency profile for We Trade Property
-2 Bedroom Apartment,625000,Noordhang,92 Bellairs Dr,Gauteng,2.0,1.0,1.0,67 m²,https://www.property24.com/for-sale/noordhang/randburg/gauteng/4278/116061898,
-2 Bedroom Apartment,690000,The Reeds,44 Mulder Street,Gauteng,2.0,1.0,1.0,79 m²,https://www.property24.com/for-sale/the-reeds/centurion/gauteng/516/116064919,Estate Agency profile for Centurion Letting & Sales
-1 Bedroom Apartment,445000,Northwold,768 Hunter,Gauteng,1.0,1.0,1.0,48 m²,https://www.property24.com/for-sale/northwold/randburg/gauteng/4282/116065866,Estate Agency profile for Keller Williams Advance
-2 Bedroom Apartment,550000,Sharonlea,673 Malibongwe,Gauteng,2.0,1.0,1.0,38 m²,https://www.property24.com/for-sale/sharonlea/randburg/gauteng/4296/116079264,Estate Agency profile for Keller Williams Clockwork Properties
-2 Bedroom Apartment,620000,Honeydew,919 Zefania Road,Gauteng,2.0,2.0,1.0,57 m²,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/116063818,Estate Agency profile for Pam Golding Properties - Randburg
-2 Bedroom Apartment,670000,Northgate,"58b Two5one, 138 Montrose Avenue",Gauteng,2.0,1.0,2.0,71 m²,https://www.property24.com/for-sale/northgate/randburg/gauteng/4457/116068151,Estate Agency profile for RE/MAX Town and Country
-2 Bedroom Apartment,650000,Honeypark,"91 Saffron Gardens, 15 Setter Street",Gauteng,2.0,2.0,2.0,65 m²,https://www.property24.com/for-sale/honeypark/roodepoort/gauteng/14262/116067177,Estate Agency profile for Only Realty 360
-1 Bedroom Apartment,525000,Weltevreden Park,"15 Aranwood, 40 Without Avenue",Gauteng,1.0,1.0,1.0,55 m²,https://www.property24.com/for-sale/weltevreden-park/roodepoort/gauteng/1593/116070444,Estate Agency profile for Firzt Realty Company
-2 Bedroom Apartment,699000,Honeydew Grove,"35 Caraway, 1377 Zeiss Road",Gauteng,2.0,1.0,1.0,73 m²,https://www.property24.com/for-sale/honeydew-grove/roodepoort/gauteng/12989/116059832,
-2 Bedroom Apartment,550000,Florida,"10 Ss Flora Villas, 1 Hull Street",Gauteng,2.0,1.0,1.0,79 m²,https://www.property24.com/for-sale/florida/roodepoort/gauteng/1574/116054089,Estate Agency profile for Harcourts Rhino
-3 Bedroom Apartment,650000,Groblerpark,"16 Ss Summer Gardens, 314 Reitz Road",Gauteng,3.0,2.0,,79 m²,https://www.property24.com/for-sale/groblerpark/roodepoort/gauteng/688/116078845,Estate Agency profile for RE/MAX 2000 - Florida
-1 Bedroom Apartment,630000,Jackal Creek Golf Estate,"St Andrews, 8 Palora Road",Gauteng,1.0,1.0,2.0,51 m²,https://www.property24.com/for-sale/jackal-creek-golf-estate/randburg/gauteng/12986/116057117,Estate Agency profile for CPS Properties
-Kevrob Manor    Development in Windsor East,435000435000,,,Gauteng,,,,124 m²,https://www.property24.com/new-developments-for-sale/windsor-east/randburg/gauteng/kevrob-manor/4522/5299,
-2 Bedroom Apartment,499000,Windsor West,9 Earls Ave,Gauteng,2.0,1.0,1.0,58 m²,https://www.property24.com/for-sale/windsor-west/randburg/gauteng/4525/116070906,Estate Agency profile for Etchells & Young Property Brokers
-2 Bedroom Apartment,529000,Honeypark,"44 Honey Close, 11 Colleen Road",Gauteng,2.0,1.0,2.0,61 m²,https://www.property24.com/for-sale/honeypark/roodepoort/gauteng/14262/116046390,Estate Agency profile for RE/MAX Masters - Bryanston
-2 Bedroom House,690000,Fleurhof,36 Hook Thorn,Gauteng,2.0,1.0,4.0,136 m²,https://www.property24.com/for-sale/fleurhof/roodepoort/gauteng/1645/116050749,Estate Agency profile for Keller Williams Advance
-2 Bedroom Apartment,650000,Die Hoewes,"247 Villa Alba, 247 Sullivan Street",Gauteng,2.0,1.0,1.0,60 m²,https://www.property24.com/for-sale/die-hoewes/centurion/gauteng/433/116048481,Estate Agency profile for RealNet Centurion Core Properties
-1 Bedroom Apartment,595000,Die Hoewes,"238 Basden, 236 Basden Ave",Gauteng,1.0,1.0,2.0,54 m²,https://www.property24.com/for-sale/die-hoewes/centurion/gauteng/433/116047765,Estate Agency profile for RealNet Centurion Core Properties
-2 Bedroom Apartment,565000,Wilgeheuwel,50 Florin Rd,Gauteng,2.0,1.0,1.0,60 m²,https://www.property24.com/for-sale/wilgeheuwel/roodepoort/gauteng/837/116004158,Estate Agency profile for eProperty.Net
-3 Bedroom House,650000,West Village,L97 George Fowler Lane,Gauteng,3.0,1.0,,457 m²,https://www.property24.com/for-sale/west-village/krugersdorp/gauteng/853/116078377,
-2 Bedroom Apartment,700000,Monavoni,"Magenta, 17 Granite Cresent",Gauteng,2.0,1.0,2.0,75 m²,https://www.property24.com/for-sale/monavoni/centurion/gauteng/382/116051677,Estate Agency profile for RE/MAX Infoglobe - Centurion
-2 Bedroom Apartment,450000,Windsor East,"1 - 12 Marwyn, 56 Dukes Avenue",Gauteng,2.0,1.0,1.0,90 m²,https://www.property24.com/for-sale/windsor-east/randburg/gauteng/4522/116072624,
-2 Bedroom Apartment,430000,Windsor East,"1 - 6 Philwade Manor, 73 Earls Avenue",Gauteng,2.0,1.0,1.0,111 m²,https://www.property24.com/for-sale/windsor-east/randburg/gauteng/4522/116073395,
-3 Bedroom Apartment,650000,Groblerpark,314 Reitz Street,Gauteng,3.0,,,79 m²,https://www.property24.com/for-sale/groblerpark/roodepoort/gauteng/688/116074083,Estate Agency profile for Dunamis Properties
-2 Bedroom Apartment,500000,Olievenhoutbosch,7098 Monate Ave,Gauteng,2.0,1.0,1.0,42 m²,https://www.property24.com/for-sale/olievenhoutbosch/centurion/gauteng/592/116044794,Estate Agency profile for Dunamis Properties
-3 Bedroom House,650000,West Village,L97 George Fowler Lane,Gauteng,3.0,1.0,,457 m²,https://www.property24.com/for-sale/west-village/krugersdorp/gauteng/853/115972908,
-2 Bedroom Apartment,700000,Boundary Park,488 Boundary Rd,Gauteng,2.0,1.0,1.0,56 m²,https://www.property24.com/for-sale/boundary-park/randburg/gauteng/33215/116041249,Estate Agency profile for Hamptons Realty Group
-2 Bedroom Apartment,560000,Wilgeheuwel,,Gauteng,2.0,1.0,2.0,67 m²,https://www.property24.com/for-sale/wilgeheuwel/roodepoort/gauteng/837/115974256?plId=2032146&plt=4,Estate Agency profile for EXP South Africa
-1 Bedroom Apartment,675000,Northwold,"17 Ss Candice Glades, 14 Maple Drive",Gauteng,1.0,1.0,1.0,70 m²,https://www.property24.com/for-sale/northwold/randburg/gauteng/4282/116052957,Estate Agency profile for RE/MAX Evolve
-2 Bedroom Apartment,520000,Krugersdorp North,"76 Ss Jerling's Place, 188 De Wet Street",Gauteng,2.0,1.0,3.0,74 m²,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/116037455,Estate Agency profile for RE/MAX Town and Country
-3 Bedroom House,595000,Burgershoop,27 Lagois Street,Gauteng,3.0,1.0,1.0,248 m²,https://www.property24.com/for-sale/burgershoop/krugersdorp/gauteng/884/116071578,Estate Agency profile for RE/MAX Town and Country
-1 Bedroom Apartment,630000,Constantia Kloof,20 Monte Castello 837 Jim Fouche Road,Gauteng,1.0,1.0,1.0,59 m²,https://www.property24.com/for-sale/constantia-kloof/roodepoort/gauteng/1573/116078026,Estate Agency profile for Property Experts
-Bluez    Development in Lyttelton Manor,679800889800,,,Gauteng,,,,,https://www.property24.com/new-developments-for-sale/lyttelton-manor/centurion/gauteng/bluez/505/4712,
+Title,Price,Suburb,City,Yield_Pct,Power_Resilient,URL,Last_Updated
+Property,1000000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/die-hoewes/centurion/gauteng/433/116788475?plId=2281577&plt=4,2026-01-12
+Property,1100000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/pinetown-central/pinetown/kwazulu-natal/17979/116785013?plId=2280674&plt=4,2026-01-12
+Property,750000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/hibberdene/hibberdene/kwazulu-natal/6324/116788491?plId=2281578&plt=6,2026-01-12
+Property,1300000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/uvongo/margate/kwazulu-natal/6359/116777479?plId=2277325&plt=6,2026-01-12
+Property,770000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/sunnyside/pretoria/gauteng/41/116781688?plId=2278683&plt=4,2026-01-12
+Property,863400,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/pretoria-west/pretoria/gauteng/2924/116782892?plId=2279079&plt=4,2026-01-12
+Property,1500000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/rosettenville/johannesburg/gauteng/4327/116556366?plId=2281385&plt=6,2026-01-12
+Property,895000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/anerley/port-shepstone/kwazulu-natal/6329/116779960?plId=2277987&plt=6,2026-01-12
+Property,1500000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/rosettenville/johannesburg/gauteng/4327/116787882?plId=2281385&plt=6,2026-01-12
+Property,800000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/florida/roodepoort/gauteng/1574/116775094?plId=2276586&plt=6,2026-01-12
+Property,1250000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/the-wolds/pinetown/kwazulu-natal/7033/116737095?plId=2262019&plt=4,2026-01-12
+Property,1050000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/uvongo/margate/kwazulu-natal/6359/116774549?plId=2276428&plt=6,2026-01-12
+Property,1380000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/roodekrans/roodepoort/gauteng/653/116735955?plId=2270143&plt=4,2026-01-12
+Property,1399000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/atholl/sandton/gauteng/5813/116784836?plId=2280582&plt=6,2026-01-12
+Property,1470000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/ramsgate/margate/kwazulu-natal/6371/116784028?plId=2280176&plt=6,2026-01-12
+Property,980000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/kameeldrift-east/pretoria/gauteng/2919/116776857?plId=2277093&plt=6,2026-01-12
+Property,1500000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/wyebank/kloof/kwazulu-natal/5758/116757621?plId=2267392&plt=4,2026-01-12
+Property,1450000,Unknown,Johannesburg,11.38,No,https://www.property24.com/for-sale/north-beach/durban/kwazulu-natal/6022/116746001?plId=2263226&plt=4,2026-01-12
+Property,11900001490000,Unknown,Johannesburg,11.38,No,https://www.property24.com/new-developments-for-sale/hagley/kuils-river/western-cape/hagley/10745/4256,2026-01-12
