@@ -2,56 +2,125 @@ import time, random, re, requests
 from bs4 import BeautifulSoup
 import pandas as pd
 from fake_useragent import UserAgent
-from utils.yield_calc import calculate_gross_yield
 
 class Property24Scraper:
-    def __init__(self, base_url, start_page=1, end_page=2):
+    def __init__(self, base_url, start_page=1, end_page=1):
         self.base_url = base_url
         self.start_page = start_page
         self.end_page = end_page
         self.session = requests.Session()
         self.headers = {'User-Agent': UserAgent().random}
 
+    def fetch_page(self, page):
+        url = f"{self.base_url}&Page={page}"
+        try:
+            time.sleep(random.uniform(0.5, 1.5))
+            resp = self.session.get(url, headers=self.headers, timeout=10)
+            resp.raise_for_status()
+            return resp.text
+        except Exception:
+            return None
+        
     def parse_listing(self, item):
         try:
-            # Basic Data Extraction
-            title_elem = item.select_one(".p24_title")
-            price_elem = item.select_one(".p24_price")
+            # --- 1. SUBURB & TITLE ---
             suburb_elem = item.select_one(".p24_location")
-            
-            price = int(re.sub(r"[^\d]", "", price_elem.text)) if price_elem else 0
             suburb = suburb_elem.text.strip() if suburb_elem else "Unknown"
             
-            # Identify City for Yield Benchmarking
-            city = "Cape Town" if "western-cape" in self.base_url.lower() else "Johannesburg"
+            # Handle standard titles vs Development titles
+            title_elem = item.select_one(".p24_title") or item.select_one(".p24_description") or item.select_one("h1")
+            title = title_elem.text.strip() if title_elem else "Unknown Listing"
+            title = " ".join(title.split()) # Clean up double spaces/newlines
 
-            # 2026 Resilience Check: Scanning for backup power keywords
-            description = item.select_one(".p24_description").text.lower() if item.select_one(".p24_description") else ""
-            resilient = any(word in description for word in ["solar", "inverter", "backup", "lithium", "off-grid"])
+            # --- 2. FEATURES (Bedrooms, Bathrooms, Parking) ---
+            def get_feature_value(title_attr):
+                feature_container = item.find("span", attrs={"title": re.compile(title_attr, re.I)})
+                if feature_container:
+                    val_span = feature_container.find("span")
+                    if val_span:
+                        val_text = val_span.get_text(strip=True)
+                        # Fixed regex to capture 1.5 and single digits
+                        clean_val = re.findall(r"\d+\.\d+|\d+", val_text)
+                        return float(clean_val[0]) if clean_val else 0.0
+                return 0.0
 
-            # Phase 2 Dynamic Yield Calculation
-            yield_val = calculate_gross_yield(price, city)
+            beds = get_feature_value("Bedrooms")
+            baths = get_feature_value("Bathrooms")
+            parking = get_feature_value("Parking|Garage")
+
+            # --- 3. PRICE CLEANING (Handling POA and Concatenated Ranges) ---
+            price_elem = item.select_one(".p24_price, .p24_priceRange")
+            price = 0
+            if price_elem:
+                price_text = price_elem.text.upper()
+                if "POA" in price_text or "REQUEST PRICE" in price_text:
+                    price = 0
+                else:
+                    # Look for digits. Use the content attr if available, else regex the text.
+                    raw_price_str = price_elem.get("content") or re.sub(r"[^\d]", "", price_text)
+                    
+                    # Fix Concatenated Prices (e.g., 450000450000 -> 450000)
+                    # We take the first 6-7 digits or logic based on common property prices
+                    if len(raw_price_str) >= 10: 
+                        # If string is very long, it's likely two prices joined. 
+                        # We split it in half or take the first occurrence of a reasonable price.
+                        mid = len(raw_price_str) // 2
+                        price = int(raw_price_str[:mid])
+                    else:
+                        price = int(raw_price_str) if raw_price_str else 0
+
+            # --- 4. AGENCY / AGENT ---
+            agent_name = "N/A"
+            agent_elem = item.select_one(".p24_brandingAgentName")
+            if agent_elem:
+                agent_name = agent_elem.text.strip()
+            else:
+                # Check for Agency Logo Alt text or Meta name
+                agency_img = item.select_one(".p24_branding img")
+                if agency_img and agency_img.get("alt"):
+                    agent_name = agency_img.get("alt").strip()
+                else:
+                    meta_agency = item.select_one('meta[itemprop="name"]')
+                    if meta_agency:
+                        agent_name = meta_agency.get("content").strip()
+
+            # --- 5. RESILIENCE & CITY ---
+            listing_text = item.get_text(" ", strip=True).lower()
+            full_loc = (suburb + " " + title).lower()
+            
+            if any(x in full_loc for x in ["cape town", "western cape", "sea point"]):
+                city = "Cape Town"
+            else:
+                city = "Johannesburg"
+
+            resilient = "Yes" if any(w in listing_text for w in ["solar", "inverter", "backup", "battery"]) else "No"
+            duty_free = "Yes" if item.select_one(".p24_noTransferDutyBadge") else "No"
 
             return {
-                "Title": title_elem.text.strip() if title_elem else "Property",
+                "Title": title,
                 "Price": price,
                 "Suburb": suburb,
                 "City": city,
-                "Yield_Pct": yield_val,
-                "Power_Resilient": "Yes" if resilient else "No",
-                "URL": "https://www.property24.com" + item.select_one("a")['href'],
-                "Last_Updated": time.strftime("%Y-%m-%d")
+                "Bedrooms": beds,
+                "Bathrooms": baths,
+                "Parking": parking,
+                "Power_Resilient": resilient,
+                "No_Transfer_Duty": duty_free,
+                "Agent": agent_name,
+                "URL": "https://www.property24.com" + item.select_one("a")['href']
             }
-        except Exception as e:
+        except Exception:
             return None
 
     def scrape(self):
-        all_listings = []
+        listings = []
         for page in range(self.start_page, self.end_page + 1):
-            url = f"{self.base_url}&Page={page}"
-            resp = self.session.get(url, headers=self.headers)
-            soup = BeautifulSoup(resp.text, 'html.parser')
+            html = self.fetch_page(page)
+            if not html: continue
+            soup = BeautifulSoup(html, 'html.parser')
+            # Select ALL tile types
             for item in soup.select(".js_resultTile"):
                 listing = self.parse_listing(item)
-                if listing: all_listings.append(listing)
-        return pd.DataFrame(all_listings)
+                if listing: 
+                    listings.append(listing)
+        return pd.DataFrame(listings)
