@@ -1,42 +1,79 @@
-Second Story: Home Discovery Tool 🇿🇦
-This project transforms raw property listing data into actionable "decision intelligence" for South Africa's Gen Z and young professionals. It addresses the "anxiety triangle" of relocation: Affordability, Lifestyle, and Risk.
+# Second Story: Home Discovery Tool 🇿🇦
 
-🚀 Phase 1: The "Data Engine" (Completed)
+**Turning property listings into decision intelligence for South Africa's Next Gen.**
+
+This project moves beyond standard property search by addressing the "anxiety triangle" of relocation: **Affordability**, **Lifestyle**, and **Risk** (Load-shedding/Safety).
+
+---
+
+## 🚀 Phase 1: The "Data Engine" (Completed)
+
 We have successfully stabilized the backend scraper and calculation logic to ensure data accuracy and relevance.
 
-Key Improvements Implemented:
-Robust Data Extraction:
+### **Key Improvements Implemented**
 
-Fixed the scraper to correctly parse both Standard and Promo/Pro listing tiles, ensuring we capture suburbs, bedrooms, and bathrooms that were previously returning as None or Unknown.
+#### **1. Robust Data Extraction**
 
-Implemented fallback logic to extract suburbs directly from listing titles (e.g., "2 Bedroom Apartment in Ferndale") when CSS selectors fail.
+* **Universal Tile Parsing:** Fixed the scraper to correctly parse both **Standard** and **Promo/Pro** listing tiles, solving the issue where suburbs and features returned as `None` or `Unknown`.
+* **Smart Fallbacks:** Implemented logic to extract suburbs directly from listing titles (e.g., "2 Bedroom Apartment in **Ferndale**") when CSS selectors fail.
+* **Clean Pricing:** Added regex cleaning to handle complex developer pricing strings (e.g., converting `500000550000` to a usable `500000`).
+* **Data Integrity:** Fixed the "1.5 Bathrooms" bug where decimals were being read as integers (e.g., `15`).
 
-Added regex cleaning to handle developer pricing strings (e.g., converting 500000550000 to 500000).
+#### **2. Dynamic "Pain Point" Metrics**
 
-Fixed the 1.5 vs 15 bathroom data error by updating regex to capture decimals.
+* **📉 Est. Monthly Rent:** Automatically calculated using 2026 market benchmarks (0.95% of price for Gauteng, 0.75% for Cape Town).
+* **📈 Gross Yield:** Computed dynamically to show investment potential immediately (`(Rent * 12) / Price`).
+* **🔦 Power Resilience Scanner:** Scans listing titles for keywords like "Solar," "Inverter," and "Backup" to flag load-shedding-proof homes.
+* **💰 No Transfer Duty:** Identifies and flags properties that save first-time buyers significant upfront costs.
 
-Dynamic "Pain Point" Metrics:
+#### **3. Regional Intelligence**
 
-Est. Monthly Rent: Automatically calculated using 2026 market benchmarks (0.95% of price for Gauteng, 0.75% for Cape Town).
+* **Dynamic City Detection:** Automatically categorizes listings into **Johannesburg**, **Cape Town**, or **Durban** based on suburb text to ensure yield calculations use the correct regional multiplier.
 
-Gross Yield: Computed dynamically to show investment potential immediately ((Rent * 12) / Price).
+---
 
-Power Resilience Scanner: Scans listing titles for keywords like "Solar," "Inverter," and "Backup" to flag load-shedding-proof homes.
+## 🗺️ Phase 2: The "Discovery Hub" (In Progress)
 
-No Transfer Duty: Identifies and flags properties that save first-time buyers upfront costs.
+Phase 2 shifts focus from **Data Collection** to **Visual Intelligence**. We are building an interactive experience that allows users to explore "Neighborhood Vibe" and make safer decisions.
 
-Regional Intelligence:
+### **Core Features Roadmap**
 
-Implemented dynamic city detection (Johannesburg, Cape Town, Durban) based on suburb text to ensure yield calculations use the correct regional multiplier.
+#### **1. Interactive Map Overlay (Free Tier)**
 
-🗺️ Phase 2: The "Discovery Hub" (In Progress)
-Phase 2 shifts focus from Data Collection to Visual Intelligence. We are building an interactive experience that allows users to explore "Neighborhood Vibe" and make safer decisions.
+* **Geocoding:** Convert scraped "Suburb, City" text into Latitude/Longitude coordinates using OpenStreetMap (Nominatim).
+* **Visual Markers:** Plot properties on a map with color-coding to highlight opportunities:
+* 🟢 **Green:** High Yield (>10%)
+* 🔵 **Blue:** Standard Listing
 
-Core Features:
-Interactive Map Overlay (Free Tier):
 
-Geocoding: Convert scraped "Suburb, City" text into Latitude/Longitude coordinates using OpenStreetMap (Nominatim).
+* **Hover Insights:** Tooltips displaying Price, Rent, and Yield directly on the map.
 
-Visual Markers: Plot properties on a map with color-coding (e.g., Green for High Yield > 10%, Blue for Standard).
+#### **2. Advanced "Neighborhood Vibe" (Future API Integration)**
 
-Hover Insights: Tooltips displaying Price, Rent, and Yield directly on the map.
+* **Commute Calculators:** (Requires Google Maps API) Calculate drive times to major hubs like Sandton, CBD, or Century City during peak traffic.
+* **Lifestyle POIs:** (Requires Places API) Show proximity to essential Gen Z amenities like **Gautrain stations**, **coffee shops**, and **coworking spaces**.
+
+#### **3. Smart Filtering & UX**
+
+* **"Safe Move" Indicators:** Filter listings specifically for security features (24h guards, boomed areas).
+* **Affordability Score:** A CMS-driven detail page that compares the estimated bond repayment vs. the potential rental income.
+
+---
+
+### **How to Run (Phase 1)**
+
+1. **Install Dependencies:**
+```bash
+pip install streamlit pandas beautifulsoup4 requests fake_useragent folium geopy
+
+```
+
+
+2. **Run the Dashboard:**
+```bash
+streamlit run app.py
+
+```
+
+
+*This will trigger the scraper, generate the dataset, and launch the interactive dashboard.*
