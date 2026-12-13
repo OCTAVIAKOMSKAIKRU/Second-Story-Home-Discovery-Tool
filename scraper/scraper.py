@@ -1,7 +1,10 @@
-import time, random, re, requests
+import logging, time, random, re, requests
 from bs4 import BeautifulSoup
 import pandas as pd
 from fake_useragent import UserAgent
+from logic.location import parse_location
+
+log = logging.getLogger("scrape")
 
 class Property24Scraper:
     def __init__(self, base_url, start_page=1, end_page=1):
@@ -18,19 +21,25 @@ class Property24Scraper:
             resp = self.session.get(url, headers=self.headers, timeout=10)
             resp.raise_for_status()
             return resp.text
-        except Exception:
+        except Exception as exc:
+            # Logged, not retried: a 503 here means the site is refusing automated requests.
+            log.warning("page %s not fetched: %s", page, exc)
             return None
         
     def parse_listing(self, item):
         try:
-            # --- 1. SUBURB & TITLE ---
-            suburb_elem = item.select_one(".p24_location")
-            suburb = suburb_elem.text.strip() if suburb_elem else "Unknown"
-            
+            # --- 1. TITLE, URL & SUBURB ---
             # Handle standard titles vs Development titles
             title_elem = item.select_one(".p24_title") or item.select_one(".p24_description") or item.select_one("h1")
             title = title_elem.text.strip() if title_elem else "Unknown Listing"
             title = " ".join(title.split()) # Clean up double spaces/newlines
+            url = "https://www.property24.com" + item.select_one("a")['href']
+
+            # .p24_location no longer exists (checked 2026-12-13). The URL path carries the
+            # portal's own suburb/town/province; the title ("... in Ferndale") is the fallback.
+            loc = parse_location(url)
+            title_suburb = re.search(r"\bin ([A-Z][\w' -]+?)(?:\s+\d|$)", title)
+            suburb = loc["suburb"] if loc else (title_suburb.group(1).strip() if title_suburb else "Unknown")
 
             # --- 2. FEATURES (Bedrooms, Bathrooms, Parking) ---
             def get_feature_value(title_attr):
@@ -88,7 +97,9 @@ class Property24Scraper:
             listing_text = item.get_text(" ", strip=True).lower()
             full_loc = (suburb + " " + title).lower()
             
-            if any(x in full_loc for x in ["cape town", "western cape", "sea point"]):
+            if loc:
+                city = loc["town"]
+            elif any(x in full_loc for x in ["cape town", "western cape", "sea point"]):
                 city = "Cape Town"
             else:
                 city = "Johannesburg"
@@ -107,7 +118,7 @@ class Property24Scraper:
                 "Power_Resilient": resilient,
                 "No_Transfer_Duty": duty_free,
                 "Agent": agent_name,
-                "URL": "https://www.property24.com" + item.select_one("a")['href']
+                "URL": url
             }
         except Exception:
             return None

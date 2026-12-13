@@ -3,7 +3,9 @@
 Runs in GitHub Actions (this needs network access to OpenStreetMap Nominatim).
 Respects the Nominatim usage policy: one request per second, an identifying
 User-Agent, results cached so each suburb is only ever looked up once.
-Coordinates are suburb centres, not listing addresses.
+Coordinates are suburb centres, not listing addresses. Only OpenStreetMap *place*
+results are accepted (suburb, neighbourhood, town...); a road, school or shop with the
+suburb's name is rejected, because "near the suburb" is not the suburb.
 """
 import os
 import sys
@@ -18,7 +20,19 @@ from logic.location import parse_location  # noqa: E402
 
 LISTINGS = "data/property24_listings.csv"
 CACHE = "data/suburb_geocodes.csv"
-COLUMNS = ["suburb_key", "suburb", "town", "province", "lat", "lon", "match", "status", "geocoded_at"]
+COLUMNS = ["suburb_key", "suburb", "town", "province", "lat", "lon", "match", "osm_type", "status", "geocoded_at"]
+PLACE_TYPES = {"suburb", "neighbourhood", "quarter", "city_district", "town", "village", "hamlet",
+               "residential", "city", "isolated_dwelling", "locality"}
+
+
+def _place(results):
+    """First result that is a place (not a road, building or amenity), else None."""
+    for hit in results or []:
+        raw = hit.raw
+        if raw.get("addresstype") in PLACE_TYPES or raw.get("class") == "place" or (
+                raw.get("class") == "boundary" and raw.get("type") == "administrative"):
+            return hit
+    return None
 
 
 def main():
@@ -26,6 +40,8 @@ def main():
     locs = [parse_location(u) for u in listings["URL"]]
     wanted = pd.DataFrame([l for l in locs if l]).drop_duplicates("suburb_key")
     cache = pd.read_csv(CACHE) if os.path.exists(CACHE) else pd.DataFrame(columns=COLUMNS)
+    if "osm_type" not in cache:  # cache from before the place-only rule: redo it all
+        cache = pd.DataFrame(columns=COLUMNS)
     todo = wanted[~wanted["suburb_key"].isin(cache.loc[cache["status"] == "ok", "suburb_key"])]
     print(f"{len(wanted)} suburbs in listings, {len(todo)} to geocode")
 
@@ -35,13 +51,17 @@ def main():
     )
     rows = []
     for _, r in todo.iterrows():
-        hit = geocode(f"{r.suburb}, {r.town}, {r.province}, South Africa", country_codes="za")
-        if hit is None:  # fall back to suburb + province only
-            hit = geocode(f"{r.suburb}, {r.province}, South Africa", country_codes="za")
+        name = r.suburb[:-3] if r.suburb.endswith(" Ah") else r.suburb  # "AH" = agricultural holdings
+        hit = None
+        for q in (f"{name}, {r.town}, {r.province}", f"{name}, {r.province}"):
+            hit = _place(geocode(q, country_codes="za", exactly_one=False, limit=5))
+            if hit:
+                break
         rows.append(dict(
             suburb_key=r.suburb_key, suburb=r.suburb, town=r.town, province=r.province,
             lat=round(hit.latitude, 6) if hit else None, lon=round(hit.longitude, 6) if hit else None,
-            match=hit.address if hit else "", status="ok" if hit else "not_found",
+            match=hit.address if hit else "", osm_type=hit.raw.get("addresstype", "") if hit else "",
+            status="ok" if hit else "not_found",
             geocoded_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         ))
         print(f"{r.suburb_key}: {'ok' if hit else 'not_found'}")

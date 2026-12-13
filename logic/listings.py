@@ -1,0 +1,58 @@
+"""Load the listing snapshot, attach location and coordinates, and summarise by suburb."""
+import os
+
+import pandas as pd
+
+from logic import assumptions as A
+from logic.affordability import assess, max_price, rent_benchmark
+from logic.location import parse_location
+
+LISTINGS_FILE = "data/property24_listings.csv"
+GEOCODES_FILE = "data/suburb_geocodes.csv"
+
+
+def load(listings_file=LISTINGS_FILE, geocodes_file=GEOCODES_FILE):
+    """Listings with suburb/town/province from the URL and suburb-centre coordinates when cached."""
+    df = pd.read_csv(listings_file)
+    loc = pd.DataFrame([parse_location(u) or {} for u in df["URL"]], index=df.index)
+    for col in ("suburb", "town", "province", "suburb_key"):
+        df[col] = loc[col] if col in loc else None
+    # The URL slug is the primary source; fall back to the tile's own suburb text.
+    df["suburb"] = df["suburb"].fillna(df["Suburb"].where(df["Suburb"] != "Unknown"))
+    df["price"] = df["Price"].where(df["Price"].between(A.MIN_VALID_PRICE, A.MAX_VALID_PRICE))
+    df["bedrooms"] = df["Bedrooms"].where(df["Bedrooms"] > 0)
+    df["listing_id"] = df["URL"].str.split("?").str[0]
+    df = df.drop_duplicates("listing_id").reset_index(drop=True)
+    if os.path.exists(geocodes_file):
+        geo = pd.read_csv(geocodes_file)
+        geo = geo.loc[geo["status"] == "ok", ["suburb_key", "lat", "lon"]]
+        df = df.merge(geo, on="suburb_key", how="left")
+    else:
+        df["lat"] = df["lon"] = float("nan")
+    if "Scraped_At" not in df:
+        df["Scraped_At"] = None
+    return df
+
+
+def with_affordability(df, buyer):
+    rows = [assess(None if pd.isna(p) else float(p), buyer) for p in df["price"]]
+    out = pd.concat([df, pd.DataFrame(rows, index=df.index).drop(columns="price_known")], axis=1)
+    out["rent_benchmark"] = [rent_benchmark(p, pr) if pd.notna(p) else None for p, pr in zip(out["price"], out["province"])]
+    order = {"comfortable": 0, "stretch": 1, "over": 2, "unknown": 3}
+    return out.assign(_o=out["verdict"].map(order)).sort_values(["_o", "monthly_total"]).drop(columns="_o")
+
+
+def suburbs(df, buyer):
+    """One row per suburb: counts, median and lowest price, and how many listings fit the buyer."""
+    ceiling = max_price(buyer)
+    g = df.groupby("suburb_key", dropna=True)
+    out = g.agg(
+        suburb=("suburb", "first"), town=("town", "first"), province=("province", "first"),
+        lat=("lat", "first"), lon=("lon", "first"),
+        listings=("listing_id", "count"), priced=("price", "count"),
+        median_price=("price", "median"), lowest_price=("price", "min"),
+    ).reset_index()
+    fit = df[df["price"] <= ceiling].groupby("suburb_key")["listing_id"].count()
+    out["within_budget"] = out["suburb_key"].map(fit).fillna(0).astype(int)
+    out["fit_share"] = (out["within_budget"] / out["priced"].where(out["priced"] > 0)).fillna(0).round(3)
+    return out.sort_values(["within_budget", "listings"], ascending=False).reset_index(drop=True)

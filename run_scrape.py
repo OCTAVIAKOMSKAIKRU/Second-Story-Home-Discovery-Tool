@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
+from logic.validation import validate
 from scraper.scraper import Property24Scraper
 
 DATA_FILE = "data/property24_listings.csv"
@@ -20,37 +21,8 @@ BASE_URL = (
     "?sp=cid%3d767%2c3%2c7%2c8%2c5%26pf%3d300000%26pt%3d700000"
     "&PropertyCategory=House%2cApartmentOrFlat"
 )
-REQUIRED_COLUMNS = [
-    "Title", "Price", "Suburb", "City", "Bedrooms", "Bathrooms", "Parking",
-    "Power_Resilient", "No_Transfer_Duty", "Agent", "URL",
-]
-MIN_ROWS = 20                 # fewer listings than this means the page layout or access broke
-MAX_PRICE = 50_000_000        # above this the price string was mis-parsed
-MAX_BAD_PRICE_SHARE = 0.25    # share of rows with price 0 or above MAX_PRICE we tolerate
-MAX_UNKNOWN_SUBURB_SHARE = 0.25
-
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("scrape")
-
-
-def validate(df):
-    """Return a list of gate failures; empty means the snapshot is safe to save."""
-    problems = []
-    if df.empty:
-        return ["scrape returned 0 rows: site unreachable, blocked, or page layout changed"]
-    missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
-    if missing:
-        return [f"missing columns: {missing}"]
-    if len(df) < MIN_ROWS:
-        problems.append(f"only {len(df)} rows (minimum {MIN_ROWS})")
-    if len(df):
-        bad_price = ((df["Price"] <= 0) | (df["Price"] > MAX_PRICE)).mean()
-        unknown_suburb = (df["Suburb"] == "Unknown").mean()
-        if bad_price > MAX_BAD_PRICE_SHARE:
-            problems.append(f"{bad_price:.0%} of rows have price 0 or above R{MAX_PRICE:,}")
-        if unknown_suburb > MAX_UNKNOWN_SUBURB_SHARE:
-            problems.append(f"{unknown_suburb:.0%} of rows have suburb 'Unknown'")
-    return problems
 
 
 def main():
@@ -73,9 +45,8 @@ def main():
         return 1
 
     log.info(
-        "validated %d rows | price 0: %d | price > R%s: %d | suburb Unknown: %d",
-        len(df), (df["Price"] == 0).sum(), f"{MAX_PRICE:,}",
-        (df["Price"] > MAX_PRICE).sum(), (df["Suburb"] == "Unknown").sum(),
+        "validated %d rows | price 0 (POA): %d | suburb Unknown: %d",
+        len(df), (df["Price"] == 0).sum(), (df["Suburb"] == "Unknown").sum(),
     )
     os.makedirs(os.path.dirname(DATA_FILE), exist_ok=True)
     tmp = DATA_FILE + ".tmp"
