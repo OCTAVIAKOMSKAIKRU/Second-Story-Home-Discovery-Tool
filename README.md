@@ -57,13 +57,14 @@ ui/                     Same structure as Second Story Finance
 scraper/scraper.py      listing parser
 run_scrape.py           scheduled scrape: validate, then replace the snapshot atomically or keep the old one
 scripts/                geocode_suburbs.py (Nominatim, cached), area_profile.py (Overpass, cached), build_demo_data.py,
-                        suburb_shapes.py (OSM outlines, cached), check_data.py (data checks), alert.sh (failure alerts), capture_tiles.py (live-page diagnostic)
+                        suburb_shapes.py (OSM outlines, cached), drive_times.py (OSRM), check_data.py (data checks), alert.sh (failure alerts), capture_tiles.py (live-page diagnostic)
 data/                   property24_listings.csv (latest snapshot), listing_history.csv (every listing, first/last seen),
-                        suburb_geocodes.csv, area_profile.csv, gautrain_stations.csv, suburb_shapes.geojson (when built)
+                        suburb_geocodes.csv, area_profile.csv, gautrain_stations.csv, suburb_shapes.geojson, drive_times.csv (when built)
 demo/                   standalone HTML demo: index.html, maths.js (port of affordability.py, parity-tested), data.js (frozen snapshot)
 tests/                  maths, JS/Python parity, parsers, availability, validation, area, data loading, app boot
 docs/                   PHASE3_DATA_STANDARDS.md, DATA_SOURCING.md
-.github/workflows/      tests.yml (every push), scrape.yml (nightly), maintenance.yml (geocode + diagnostic)
+.github/workflows/      tests.yml (every push), scrape.yml (nightly), maintenance.yml (geocode, outlines, area),
+                        drive_times.yml (OSRM road graph + drive times, monthly)
 ```
 
 **Rule carried over from Finance:** Python computes every figure, and the browser only draws and animates. GSAP 3.15.1 is vendored (no CDN) and drives motion. Without it, or with reduced motion on, the built-in helpers render final values.

@@ -32,6 +32,8 @@ from ui.theme import apply_theme, brand_header, empty, journey, note, section, s
 
 st.set_page_config(page_title="Second Story Homes", layout="wide", initial_sidebar_state="collapsed")
 apply_theme()
+DRIVE_HELP = ("Kilometres: straight line to the hub's Gautrain station. Minutes, when shown: driving by car with no traffic "
+              "(OSRM on OpenStreetMap roads). Peak-hour traffic in Gauteng is often much slower.")
 BUDGET, DISCOVER, COMPARE, SHORTLIST = TABS = ["1 · Budget", "2 · Discover", "3 · Compare", "4 · Shortlist"]
 DEFAULTS = dict(buyer=None, selected=None, last_tap=None, radius_km=5, shortlist=[], flash=None, goto=None, seen=set(),
                 include_old=False, visited=set(), work_hub=None)
@@ -88,7 +90,7 @@ def _shapes(_stamp):
 
 
 def _stamp():
-    files = (LISTINGS_FILE, HISTORY_FILE, GEOCODES_FILE, AR.AREA_FILE, AR.STATIONS_FILE, AR.SHAPES_FILE)
+    files = (LISTINGS_FILE, HISTORY_FILE, GEOCODES_FILE, AR.AREA_FILE, AR.STATIONS_FILE, AR.SHAPES_FILE, AR.DRIVE_FILE)
     return tuple(os.path.getmtime(f) if os.path.exists(f) else 0 for f in files)
 
 
@@ -255,12 +257,12 @@ def living_here(row):
     c1.metric("Nearest Gautrain", f"{row['gautrain_km']:.1f} km", help=f"{row['nearest_gautrain']}. Straight line, not travel time.")
     col = AR.hub_col(hub)
     if col and pd.notna(row.get(col)):
-        c2.metric(f"To {hub}", f"{row[col]:.0f} km", help="Straight line to the hub's Gautrain station, not travel time.")
+        c2.metric(f"To {hub}", f"{row[col]:.0f} km{AR.drive_text(row, hub)}", help=DRIVE_HELP)
     else:
-        c2.metric("To Sandton", f"{row['km_Sandton']:.0f} km" if pd.notna(row.get("km_Sandton")) else "–",
-                  help="Straight line to Sandton Gautrain station, not travel time.")
-    c3.metric("To Pretoria CBD", f"{row['km_Pretoria CBD']:.0f} km" if pd.notna(row.get("km_Pretoria CBD")) else "–",
-              help="Straight line to Pretoria Gautrain station, not travel time.")
+        c2.metric("To Sandton", f"{row['km_Sandton']:.0f} km{AR.drive_text(row, 'Sandton')}" if pd.notna(row.get("km_Sandton")) else "–",
+                  help=DRIVE_HELP)
+    c3.metric("To Pretoria CBD", f"{row['km_Pretoria CBD']:.0f} km{AR.drive_text(row, 'Pretoria CBD')}"
+              if pd.notna(row.get("km_Pretoria CBD")) else "–", help=DRIVE_HELP)
     tiles = "".join(
         f'<div><b>{int(row[c])}</b><span>{label}</span><i>{AR.relative(areas, c, row[c])}</i></div>'
         for c, label in AR.SERVICES.items() if pd.notna(row.get(c)))

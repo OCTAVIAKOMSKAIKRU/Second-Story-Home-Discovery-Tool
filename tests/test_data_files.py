@@ -97,3 +97,18 @@ def test_shapes_problems_are_caught(tmp_path, features, expected):
     _write(tmp_path, suburb_geocodes=[dict(suburb_key="a", lat=-26.10, lon=28.00, status="ok")])
     _shapes(tmp_path, features)
     assert any(expected in p for p in cd.problems(str(tmp_path)))
+
+
+def test_drive_time_problems_are_caught(tmp_path):
+    d = _write(tmp_path,
+               area_profile=[dict(suburb_key="a", **{"km_Sandton": 20.0})],
+               drive_times=[dict(suburb_key="a", computed_at="2026-12-13T00:00:00Z", min_Sandton=900, roadkm_Sandton=12.0)])
+    found = " ".join(cd.problems(d))
+    assert "outside 1-300 minutes" in found and "shorter than the straight line" in found
+
+
+def test_good_drive_times_pass(tmp_path):
+    d = _write(tmp_path,
+               area_profile=[dict(suburb_key="a", **{"km_Sandton": 20.0})],
+               drive_times=[dict(suburb_key="a", computed_at="2026-12-13T00:00:00Z", min_Sandton=31, roadkm_Sandton=26.4)])
+    assert cd.problems(d) == []

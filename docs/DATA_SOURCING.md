@@ -98,6 +98,11 @@ Each point is either already in the repo or a short step from it.
   it is a polygon under 15 km across, and it contains the suburb's point (or its centre is within 1.5 km). Parent-area and
   checked-point suburbs get none. A suburb with no outline in OSM is asked again after 30 days and keeps its column.
   Outlines are for display, not surveying. Licence: OpenStreetMap contributors, ODbL.
+- Drive times (`scripts/drive_times.py` -> `data/drive_times.csv`, workflow `drive_times.yml`): the runner downloads the
+  Geofabrik South Africa extract (checksum verified), cuts out Gauteng with osmium, builds an OSRM car graph (image pinned
+  by digest) and asks one table request: every placed suburb to every hub's Gautrain station. Minutes are free-flow, no
+  traffic, and the app says so. A suburb point more than 1.5 km from a road, or a road distance shorter than the straight
+  line, gets no time. Nothing calls a public routing server. Road data: OpenStreetMap contributors, ODbL.
 - Suburbs OpenStreetMap does not have: `data/suburb_overrides.csv` lists them. To place one, open the suburb on a map, take a point near its middle, and fill `lat` (negative, about -26), `lon` (about 28), `source` (e.g. "Google Maps, suburb label"), `checked_by` and `checked_on`. The next maintenance run uses it instead of Nominatim (`precision` = `checked`). A row without a source or checker, or with a point outside Gauteng, is ignored and the log says why. Delete the row's values to go back to Nominatim. The app and demo label `parent area` suburbs as approximate; checked points are not labelled.
 - No usage telemetry from the app (`gatherUsageStats = false`).
 

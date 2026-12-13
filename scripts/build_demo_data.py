@@ -13,7 +13,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from logic import assumptions as A  # noqa: E402
-from logic.area import AREA_FILE, HUBS, SERVICES, load_shapes  # noqa: E402
+from logic.area import AREA_FILE, HUBS, SERVICES, load_profile, load_shapes  # noqa: E402
 from logic.availability import RECENT_DAYS, shown_by_default  # noqa: E402
 from logic.listings import load  # noqa: E402
 
@@ -39,7 +39,7 @@ def main():
                                         lat=("lat", "first"), lon=("lon", "first"),
                                         placed_at=("placed_at", "first")).reset_index()
     if os.path.exists(AREA_FILE):
-        prof = pd.read_csv(AREA_FILE)
+        prof = load_profile()  # area profile with drive times joined on
         sub = sub.merge(prof, on="suburb_key", how="left")
     shapes = load_shapes()  # OSM outlines (scripts/suburb_shapes.py); suburbs without one keep just a column
     suburbs = []
@@ -53,6 +53,8 @@ def main():
             s["gautrain"] = dict(name=r["nearest_gautrain"], km=_f(r["gautrain_km"], 1))
             s["hubs"] = {h: _f(r.get(f"km_{h}"), 1) for h in HUBS}
             s["services"] = {k: _f(r.get(k)) for k in SERVICES}
+        if any(pd.notna(r.get(f"min_{h}")) for h in HUBS):  # OSRM drive times, free-flow (scripts/drive_times.py)
+            s["drive"] = {h: _f(r.get(f"min_{h}")) for h in HUBS}
         suburbs.append(s)
 
     stations = pd.read_csv(STATIONS)[["name", "lat", "lon"]].round(5).to_dict("records") if os.path.exists(STATIONS) else []

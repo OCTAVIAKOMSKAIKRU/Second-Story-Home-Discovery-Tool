@@ -12,6 +12,7 @@ import pandas as pd
 AREA_FILE = "data/area_profile.csv"
 STATIONS_FILE = "data/gautrain_stations.csv"
 SHAPES_FILE = "data/suburb_shapes.geojson"  # scripts/suburb_shapes.py
+DRIVE_FILE = "data/drive_times.csv"  # scripts/drive_times.py (OSRM, free-flow)
 HUBS = ["Sandton", "Rosebank", "Johannesburg CBD (Park)", "Midrand", "Centurion", "Pretoria CBD", "Hatfield"]
 SERVICES = {  # column -> plain label
     "health": "Clinics, doctors, pharmacies",
@@ -24,8 +25,21 @@ SERVICES = {  # column -> plain label
 REMOTE = "Remote or not decided"
 
 
-def load_profile(path=AREA_FILE):
-    return pd.read_csv(path) if os.path.exists(path) else None
+def load_profile(path=AREA_FILE, drive_path=DRIVE_FILE):
+    """Area profile per suburb, with drive times (min_<hub>, roadkm_<hub>, drive_note) joined on when built."""
+    prof = pd.read_csv(path) if os.path.exists(path) else None
+    if not os.path.exists(drive_path):
+        return prof
+    drive = pd.read_csv(drive_path)
+    keep = ["suburb_key"] + [c for c in drive.columns if c.startswith(("min_", "roadkm_"))]
+    drive = drive[keep].assign(drive_note=drive.get("note"))
+    return drive if prof is None else prof.merge(drive, on="suburb_key", how="left")
+
+
+def drive_text(row, hub):
+    """' · 18 min drive' when OSRM gave a time for this hub, else ''."""
+    v = row.get(f"min_{hub}") if hasattr(row, "get") else None
+    return f" · {int(v)} min drive" if v is not None and pd.notna(v) else ""
 
 
 def load_stations(path=STATIONS_FILE):

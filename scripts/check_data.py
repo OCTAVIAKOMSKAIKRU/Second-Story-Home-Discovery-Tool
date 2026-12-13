@@ -24,10 +24,12 @@ MARKERS = ("<<<<<<< ", "=======", ">>>>>>> ")
 UNIQUE = {  # file -> column that identifies a row
     "area_profile.csv": "suburb_key", "suburb_geocodes.csv": "suburb_key", "suburb_overrides.csv": "suburb_key",
     "listing_history.csv": "listing_id", "gautrain_stations.csv": "name", "property24_listings.csv": "URL",
+    "drive_times.csv": "suburb_key",
 }
 TIMESTAMPS = {
     "area_profile.csv": ["computed_at"], "suburb_geocodes.csv": ["geocoded_at"],
     "listing_history.csv": ["first_seen", "last_seen", "Scraped_At"], "property24_listings.csv": ["Scraped_At"],
+    "drive_times.csv": ["computed_at"],
 }
 DISTANCE_TOLERANCE_KM = 0.2  # area_profile rounds to 0.1 km
 
@@ -128,6 +130,19 @@ def problems(data_dir="data", now=None):
             if abs(nearest - r["gautrain_km"]) > DISTANCE_TOLERANCE_KM:
                 out.append(f"area_profile.csv: {r['suburb_key']} says {r['gautrain_km']} km to the nearest station, "
                            f"the stations file gives {nearest:.1f} km (stale or measured to a partial station set)")
+    drive = frames.get("drive_times.csv")
+    if drive is not None:
+        for col in [c for c in drive.columns if c.startswith("min_")]:
+            bad = drive[col].notna() & ~drive[col].between(1, 300)
+            if bad.any():
+                out.append(f"drive_times.csv: {int(bad.sum())} {col} value(s) outside 1-300 minutes")
+            hub, road = col[4:], f"roadkm_{col[4:]}"
+            if area is not None and road in drive and f"km_{hub}" in area:
+                j = drive[["suburb_key", road]].merge(area[["suburb_key", f"km_{hub}"]], on="suburb_key").dropna()
+                short = j[j[road] < j[f"km_{hub}"] * 0.95 - 0.3]
+                if len(short):
+                    out.append(f"drive_times.csv: {len(short)} road distance(s) to {hub} shorter than the straight line, "
+                               f"e.g. {short['suburb_key'].iloc[0]}")
     out += _shape_problems(data_dir, geo, now)
     return out
 

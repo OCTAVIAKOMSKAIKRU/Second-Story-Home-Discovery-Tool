@@ -478,10 +478,10 @@ function drawDetail() {
       ${near.length ? `<button type="button" class="btn g" data-go="near">Include ${near.length} nearby</button>` : ''}<button type="button" class="btn g" data-pick="">Clear</button></div></div>
     <div class="living"><span class="lbl">Living here</span><h3>Getting to work, and <em class="s">everyday life.</em></h3>
       ${s.gautrain ? `<div class="metrics"><div class="metric"><b>${s.gautrain.km} km</b><span>To ${esc(s.gautrain.name)} Gautrain</span></div>
-          ${(S.hub ? [S.hub] : ['Sandton', 'Johannesburg CBD (Park)', 'Pretoria CBD']).map(h => `<div class="metric"><b>${s.hubs[h] != null ? Math.round(s.hubs[h]) + ' km' : '–'}</b><span>To ${esc(h)}</span></div>`).join('')}</div>
+          ${(S.hub ? [S.hub] : ['Sandton', 'Johannesburg CBD (Park)', 'Pretoria CBD']).map(h => `<div class="metric"><b>${s.hubs[h] != null ? Math.round(s.hubs[h]) + ' km' : '–'}${s.drive && s.drive[h] != null ? ' · ' + s.drive[h] + ' min' : ''}</b><span>To ${esc(h)}</span></div>`).join('')}</div>
         ${Object.values(s.services).some(v => v != null) ? `<div class="tiles">${Object.entries(D.services).map(([k, label]) => s.services[k] == null ? '' : `<div><b>${s.services[k]}</b><span>${esc(label)}</span><i>${rel(k, s.services[k])}</i></div>`).join('')}</div>`
           : '<p class="empty">Nearby services have not been counted for this suburb yet. Commute distances are ready.</p>'}
-        <p class="note">Straight-line distances, not travel time. Places mapped in OpenStreetMap within 2 km; some areas, townships especially, are under-mapped.</p>`
+        <p class="note">Kilometres are straight lines.${s.drive ? ' Minutes are driving with no traffic (OSRM on OpenStreetMap roads); peak hour is often much slower.' : ''} Places mapped in OpenStreetMap within 2 km; some areas, townships especially, are under-mapped.</p>`
         : '<p class="empty">The area profile for this suburb is not built yet. It comes from OpenStreetMap in the nightly data run.</p>'}
       <p class="note"><b>Safety is not scored yet.</b> It will come from SAPS station statistics matched to police precinct boundaries and population, so the figure is a rate for the right area. Until then, check the local station's SAPS figures and ask neighbours.</p></div></div>`;
 }
