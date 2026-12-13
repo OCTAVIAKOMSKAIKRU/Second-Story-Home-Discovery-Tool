@@ -37,7 +37,7 @@ jobs:
       - name: Area profile from OpenStreetMap (cached 90 days, 1 query per 2 s)
         continue-on-error: true
         timeout-minutes: 25   # backstop; the script itself stops service counts after 15 minutes
-        run: python scripts/area_profile.py
+        run: python -u scripts/area_profile.py   # -u: log lines appear as they happen
       - name: Keep page HTML as a 3-day artifact (not committed)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4

@@ -1,5 +1,6 @@
 """scripts/area_profile.py without the network: busy or bot-protected servers, partial rows, fallbacks."""
 import importlib.util
+import json
 import math
 import os
 
@@ -29,6 +30,17 @@ class Resp:
         if self._body is None:
             raise ValueError("not json")
         return self._body
+
+    encoding = "utf-8"
+
+    def iter_content(self, chunk_size=1):
+        yield (json.dumps(self._body) if self._body is not None else self.text).encode()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
 
     def raise_for_status(self):
         if not self.ok:
@@ -112,3 +124,18 @@ def test_counts_stop_when_the_time_budget_is_spent(monkeypatch, tmp_path):
     out = pd.read_csv("data/area_profile.csv")
     assert len(out) == 4 and out["gautrain_km"].notna().all()
     assert 0 < len(calls) < 4 and ap.complete(out).sum() == len(calls)
+
+
+def test_a_trickling_answer_is_cut_off_at_the_deadline(monkeypatch):
+    """Bytes that keep arriving defeat requests' read timeout; the total deadline still ends the call."""
+    class Trickle(Resp):
+        def iter_content(self, chunk_size=1):
+            while True:
+                yield b" "
+    clock = iter(range(0, 10_000, 10))
+    monkeypatch.setattr(ap.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(ap, "OVERPASS", ["https://a"])
+    monkeypatch.setattr(ap.requests, "post", lambda *a, **k: Trickle(200, None))
+    with pytest.raises(ap.OverpassError, match="Timeout"):
+        ap.overpass("q", rounds=1, sleep=lambda s: None)
+    assert not ap._blocked  # slow, not blocked: tried again next time

@@ -13,6 +13,7 @@ Straight-line distance is not travel time; the app says so.
 Safety is deliberately not here: it needs SAPS station statistics joined to police precinct
 boundaries and population (docs/DATA_SOURCING.md, "Area profile").
 """
+import json
 import math
 import os
 import re
@@ -37,7 +38,7 @@ OVERPASS = [u.strip() for u in os.environ.get("OVERPASS_URL", "").split(",") if 
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 ROUNDS = 2                 # passes over the endpoint list per query
 SERVER_TIMEOUT_S = 60      # [timeout:] given to Overpass
-CLIENT_TIMEOUT_S = 90      # server timeout plus room for queueing
+CLIENT_TIMEOUT_S = 90      # total time allowed for one answer: server timeout plus room for queueing
 MAX_COUNT_FAILURES = 3     # consecutive suburbs whose service counts failed before counts are skipped for this run
 # Total time for service counts in one run. A server that answers only now and then resets the failure
 # streak, so without this a run could take hours. Suburbs not reached are done on the next run.
@@ -75,6 +76,32 @@ def _describe(r):
     return f"HTTP {r.status_code} {r.headers.get('Content-Type', '?')}: {body!r}"
 
 
+class _Answer:
+    """A fully read response: status, headers, text and json(), like requests.Response."""
+
+    def __init__(self, status_code, headers, text):
+        self.status_code, self.headers, self.text, self.ok = status_code, headers, text, status_code < 400
+
+    def json(self):
+        return json.loads(self.text)
+
+
+def _post(url, q, deadline_s=CLIENT_TIMEOUT_S):
+    """POST and read the whole answer within deadline_s in total.
+
+    requests' timeout only bounds the gap between bytes; a server that keeps trickling bytes while a
+    query waits can hold a plain request open indefinitely, so the body is read in chunks against a clock.
+    """
+    start = time.monotonic()
+    with requests.post(url, data={"data": q}, headers=UA, timeout=(15, 30), stream=True) as r:
+        chunks = []
+        for chunk in r.iter_content(chunk_size=65536):
+            chunks.append(chunk)
+            if time.monotonic() - start > deadline_s:
+                raise requests.Timeout(f"no complete answer within {deadline_s} s")
+        return _Answer(r.status_code, r.headers, b"".join(chunks).decode(r.encoding or "utf-8", "replace"))
+
+
 _blocked = set()  # endpoints that answered with a non-Overpass page (bot check, error page): skipped for this run
 
 
@@ -88,7 +115,7 @@ def overpass(q, rounds=ROUNDS, sleep=None):
                 continue
             sleep(2 + attempt * 20)
             try:
-                r = requests.post(url, data={"data": q}, headers=UA, timeout=CLIENT_TIMEOUT_S)
+                r = _post(url, q)
             except requests.RequestException as exc:
                 reasons.append(f"{url} {type(exc).__name__}")
                 print(f"  overpass {url}: {type(exc).__name__}: {str(exc)[:120]}")
