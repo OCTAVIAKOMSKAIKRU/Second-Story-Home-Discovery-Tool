@@ -6,10 +6,21 @@ Every figure comes from logic/; ui/ only draws. The scheduled scrape is run_scra
 import html
 import os
 
+import sys
+
 import pandas as pd
 import streamlit as st
 
-from logic import assumptions as A
+# Checked before the ui imports: an older Streamlit fails there with an AttributeError that does not say why.
+MIN_STREAMLIT = (1, 68)
+_found = tuple(int(p) for p in st.__version__.split(".")[:2] if p.isdigit())
+if _found < MIN_STREAMLIT:
+    st.error(f"This app needs Streamlit {'.'.join(map(str, MIN_STREAMLIT))} or newer; this Python has {st.__version__} "
+             f"({sys.executable}). Activate the project's environment (for example `conda activate homes`) and run "
+             "`python -m streamlit run app.py`, or install the requirements: `python -m pip install -r requirements.txt`.")
+    st.stop()
+
+from logic import assumptions as A  # noqa: E402  (after the version check, on purpose)
 from logic import area as AR
 from logic.affordability import Buyer, first_home_finance_band, max_price
 from logic.availability import RECENT_DAYS, shown_by_default

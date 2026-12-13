@@ -28,3 +28,11 @@ def test_app_boots_and_budget_flow_works():
     at.button[0].click().run()  # the form's submit button
     assert not at.exception
     assert at.session_state["buyer"].gross_income == 25_000
+
+
+def test_old_streamlit_gets_a_clear_message(monkeypatch):
+    import streamlit
+    monkeypatch.setattr(streamlit, "__version__", "1.40.0")
+    at = AppTest.from_file("../app.py", default_timeout=60).run()
+    assert not at.exception
+    assert "needs Streamlit 1.68" in at.error[0].value and "conda activate homes" in at.error[0].value
