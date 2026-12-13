@@ -30,6 +30,9 @@ jobs:
         run: python run_scrape.py
       - name: Geocode suburbs (cached, 1 request/second)
         run: python scripts/geocode_suburbs.py
+      - name: Area profile from OpenStreetMap (cached 90 days, 1 query per 2 s)
+        continue-on-error: true
+        run: python scripts/area_profile.py
       - name: Keep page HTML as a 3-day artifact (not committed)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
