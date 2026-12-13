@@ -6,3 +6,7 @@ __pycache__/
 *.tmp
 diag/
 .streamlit/secrets.toml
+
+# Local links to an installed package's agent skills; they point into a personal Python env
+.agents/skills/developing-with-streamlit
+.claude/skills/developing-with-streamlit
