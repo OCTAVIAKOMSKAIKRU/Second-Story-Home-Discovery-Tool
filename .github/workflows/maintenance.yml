@@ -22,6 +22,9 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         run: python scripts/capture_tiles.py
+      - name: Probe price markup (temporary)
+        continue-on-error: true
+        run: python scripts/probe_price.py
       - name: Refresh listing snapshot and history (same gates as the nightly scrape)
         continue-on-error: true   # a failed gate keeps the old files; geocoding still runs
         run: python run_scrape.py
