@@ -24,14 +24,27 @@ CACHE = "data/suburb_geocodes.csv"
 COLUMNS = ["suburb_key", "suburb", "town", "province", "lat", "lon", "match", "osm_type", "rule", "status", "geocoded_at"]
 # Rule v2 (2026-12-13): "residential" results were estates or roads named like the suburb, so only
 # settlement types count, and the result's address must name the expected town.
-RULE = "place-v2"
+# Rule v3 (2026-12-13): portal towns such as Roodepoort and Randburg are not municipalities, and OSM
+# often files their suburbs under the metro ("City of Johannesburg"), so v2 rejected Fleurhof and others.
+# The address may now name the town OR the metro that contains it. v2 'ok' rows stay valid.
+RULE = "place-v3"
+KEEP_RULES = {"place-v2", "place-v3"}
+METRO = {
+    "roodepoort": "city of johannesburg", "randburg": "city of johannesburg", "johannesburg": "city of johannesburg",
+    "sandton": "city of johannesburg", "soweto": "city of johannesburg", "midrand": "city of johannesburg",
+    "centurion": "city of tshwane", "pretoria": "city of tshwane",
+    "krugersdorp": "mogale city", "germiston": "ekurhuleni", "boksburg": "ekurhuleni", "benoni": "ekurhuleni",
+    "kempton park": "ekurhuleni", "alberton": "ekurhuleni",
+}
 PLACE_TYPES = {"suburb", "neighbourhood", "quarter", "city_district", "town", "village", "hamlet", "city"}
 
 
 def _place(results, town):
-    """First settlement-type result whose address names the expected town, else None."""
+    """First settlement-type result whose address names the expected town or its metro, else None."""
+    names = {town.lower()} | ({METRO[town.lower()]} if town.lower() in METRO else set())
     for hit in results or []:
-        if hit.raw.get("addresstype") in PLACE_TYPES and town.lower() in hit.address.lower():
+        addr = hit.address.lower()
+        if hit.raw.get("addresstype") in PLACE_TYPES and any(n in addr for n in names):
             return hit
     return None
 
@@ -43,7 +56,7 @@ def main():
     cache = pd.read_csv(CACHE) if os.path.exists(CACHE) else pd.DataFrame(columns=COLUMNS)
     if "rule" not in cache:
         cache["rule"] = ""
-    cache = cache[cache["rule"] == RULE]  # rows made under an older rule are redone
+    cache = cache[cache["rule"].isin(KEEP_RULES)]  # rows made under an older rule are redone
     todo = wanted[~wanted["suburb_key"].isin(cache.loc[cache["status"] == "ok", "suburb_key"])]
     print(f"{len(wanted)} suburbs in listings, {len(todo)} to geocode")
 

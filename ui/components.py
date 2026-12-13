@@ -25,6 +25,19 @@ _HOMES = st.components.v2.component(
     "ss_homes", js=_GSAP + _read("motion.js") + "\n" + _read("homes.js"), css=_read("tokens.css") + "\n" + _read("homes.css"))
 
 
+def seen_label(ts, now=None):
+    """'today', 'yesterday', '3 days ago', or a date such as '18 Jan 2026' for anything older than a week."""
+    if ts is None or pd.isna(ts):
+        return "on an unrecorded date"
+    now = pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)
+    days = (now.normalize() - pd.Timestamp(ts).tz_convert("UTC").normalize()).days
+    if days <= 0:
+        return "today"
+    if days == 1:
+        return "yesterday"
+    return f"{days} days ago" if days <= 7 else f"on {pd.Timestamp(ts).strftime('%-d %b %Y')}"
+
+
 def _num(v):
     return None if v is None or pd.isna(v) else round(float(v), 2)
 
@@ -37,7 +50,7 @@ def budget(buyer, ceiling, counts, total, key="budget", animate=True):
 
 
 def cards(df, buyer, shortlist, key="cards", animate=True, on_toggle=None):
-    """Ranked listing cards. Returns the component result (trigger: toggle -> listing id)."""
+    """Ranked listing cards. Returns the component result (triggers: toggle or preview -> listing id)."""
     rows = []
     for _, r in df.iterrows():
         url = r["URL"] if isinstance(r["URL"], str) and r["URL"].startswith(_SAFE_URL) else None
@@ -51,7 +64,9 @@ def cards(df, buyer, shortlist, key="cards", animate=True, on_toggle=None):
             transfer_duty=_num(r.get("transfer_duty")), upfront_cash=_num(r.get("upfront_cash")),
             total_interest=_num(r.get("total_interest")), rent_benchmark=_num(r.get("rent_benchmark")),
             kw_power=r["Power_Resilient"] == "Yes", url=url, shortlisted=r["listing_id"] in shortlist,
+            availability=r.get("availability", "stale"), seen=seen_label(r.get("last_seen_at")),
+            reduced=r.get("Price_Reduced") == "Yes",
         ))
     return _HOMES(key=key, data=dict(mode="cards", key=key, animate=animate, rows=rows,
                                      comfortable=A.COMFORTABLE_SHARE, max=A.MAX_SHARE),
-                  on_toggle_change=on_toggle or (lambda: None))
+                  on_toggle_change=on_toggle or (lambda: None), on_preview_change=lambda: None)

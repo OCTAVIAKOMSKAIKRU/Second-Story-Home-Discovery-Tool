@@ -8,6 +8,8 @@ export default function (component) {
   const ui = UI[data.key] || (UI[data.key] = { shown: 12, open: {}, animated: false });
   const first = data.animate && !ui.animated; ui.animated = true;
   const LBL = { comfortable: 'Comfortable', stretch: 'Stretch', over: 'Over budget', unknown: 'Price on request' };
+  const SEEN = { live: 'Seen for sale ', recent: 'Last seen ', under_offer: 'Under offer, seen ', stale: 'Not seen since ', sold: 'Sold, seen ' };
+  const seenText = r => SEEN[r.availability] + r.seen.replace(/^on /, '');
   const pct = v => (v * 100).toFixed(1).replace('.0', '') + '%';
   // Motion engine: GSAP when it loaded and motion is welcome; otherwise motion.js (which renders final values when CALM).
   const G = !CALM && (typeof GSAP_LIB !== 'undefined' && GSAP_LIB);
@@ -40,7 +42,8 @@ export default function (component) {
     const known = r.verdict !== 'unknown';
     const facts = [r.beds ? `${r.beds} bed` : null, r.baths ? `${r.baths} bath` : null, r.parking ? `${r.parking} parking` : null].filter(Boolean).join(' · ');
     return `<article class="card ${r.verdict}" data-id="${esc(r.id)}">
-      <header><span class="chip ${r.verdict}">${LBL[r.verdict]}</span>${r.kw_power ? '<span class="tag" title="The listing text mentions solar, inverter, backup or battery. Not verified.">Mentions backup power</span>' : ''}</header>
+      <header><span class="chip ${r.verdict}">${LBL[r.verdict]}</span>${r.availability === 'stale' || r.availability === 'sold' ? '<span class="chip gone">Likely gone</span>' : ''}${r.availability === 'under_offer' ? '<span class="chip offer">Under offer</span>' : ''}${r.reduced ? '<span class="tag">Price reduced</span>' : ''}${r.kw_power ? '<span class="tag" title="The listing text mentions solar, inverter, backup or battery. Not verified.">Mentions backup power</span>' : ''}</header>
+      <p class="seen ${r.availability}"><i aria-hidden="true"></i>${esc(seenText(r))}</p>
       <h3>${esc(r.title)}</h3><p class="where">${esc(r.suburb || 'Suburb unknown')}${r.town ? ', ' + esc(r.town) : ''}${facts ? ' · ' + esc(facts) : ''}</p>
       <div class="nums"><div><span>Price</span><b>${known ? R0(r.price) : '—'}</b></div>
         <div><span>Per month, all-in</span><b class="m" data-v="${known ? r.monthly_total : 0}">${known ? '' : '—'}</b></div></div>
@@ -56,7 +59,7 @@ export default function (component) {
         <dt>Interest over the term</dt><dd>${R0(r.total_interest)}</dd>
         <dt>Rent benchmark <em>assumption</em></dt><dd>${R0(r.rent_benchmark)}</dd></dl>` : ''}
       <footer><button type="button" class="sl" data-sl="${esc(r.id)}" aria-pressed="${r.shortlisted}">${r.shortlisted ? 'Shortlisted ✓' : 'Shortlist'}</button>
-        ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">View listing ↗</a>` : ''}</footer></article>`;
+        <button type="button" class="pv" data-pv="${esc(r.id)}">Preview</button></footer></article>`;
   };
   function draw(anim) {
     const rows = data.rows.slice(0, ui.shown);
@@ -73,6 +76,7 @@ export default function (component) {
   root.onclick = e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.open) { ui.open[t.dataset.open] = !ui.open[t.dataset.open]; const dl = t.nextElementSibling; dl.hidden = !ui.open[t.dataset.open]; t.setAttribute('aria-expanded', !dl.hidden); return; }
+    if (t.dataset.pv) { setTriggerValue('preview', t.dataset.pv); return; }
     if (t.dataset.sl) { t.disabled = true; t.textContent = 'Saving…'; setTriggerValue('toggle', t.dataset.sl); return; }
     if (t.classList.contains('showmore')) { const from = ui.shown; ui.shown += 12; draw(false); M.rise([].slice.call(root.querySelectorAll('.card'), from), 40); announce(root, 'More listings shown'); }
   };

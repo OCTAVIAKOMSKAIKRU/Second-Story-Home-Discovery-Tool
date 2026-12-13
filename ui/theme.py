@@ -1,6 +1,7 @@
 """Page styling. Same system as Second Story Finance (ui/theme.py there): colours and type come from
 ui/web/tokens.css, shared with the components. Additions for this product are marked `homes:`."""
 import base64
+import html
 import os
 
 import streamlit as st
@@ -57,12 +58,30 @@ em.ss{font:italic 300 1.06em var(--ser);color:var(--clay);letter-spacing:0}
 .ss-note{font-size:13px;color:var(--muted);border-left:3px solid var(--clay);padding-left:12px;margin:8px 0}
 .ss-empty{margin:14px 0;padding:22px;border:1px dashed rgba(51,59,48,.3);border-radius:1.6rem;color:var(--muted);font-size:14.5px}
 /* homes: the 3D map sits in a dark "ink" frame; its height follows the screen */
-[data-testid="stDeckGlJsonChart"]{border-radius:1.8rem;overflow:hidden;background:var(--ink);box-shadow:0 18px 40px rgba(42,46,39,.22)}
+[data-testid="stDeckGlJsonChart"]{border-radius:1.8rem;overflow:hidden;background:var(--ink);border:1px solid var(--line)}
+/* homes: data status strip and the journey rail (where you are, and the one next thing to do) */
+.ss-status{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font:400 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.ss-status b{color:var(--dark);font-weight:400}.ss-status .dot{width:8px;height:8px;border-radius:50%;background:var(--olive);display:inline-block;margin-right:6px}
+.ss-status .dot.off{background:var(--neg)}
+.ss-journey{background:#fff;border:1px solid var(--line);border-radius:1.8rem;padding:16px 20px;margin:6px 0 10px;display:grid;gap:12px}
+.ss-journey ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ss-journey li{position:relative;padding-top:12px;font:400 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ss-journey li:before{content:"";position:absolute;top:0;left:0;right:0;height:4px;border-radius:99px;background:var(--soft)}
+.ss-journey li.done{color:var(--dark)}.ss-journey li.done:before{background:var(--sage2)}
+.ss-journey li.now{color:var(--dark)}.ss-journey li.now:before{background:linear-gradient(90deg,var(--clay) 50%,var(--soft) 50%);background-size:200% 100%;animation:ssfill 1.4s var(--ease) forwards}
+@keyframes ssfill{from{background-position:100% 0}to{background-position:0 0}}
+.ss-journey p{margin:0;font-size:15px;color:var(--ink)}.ss-journey p em{font:italic 300 1.1em var(--ser);color:var(--clay)}
+.ss-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0 4px}
+.ss-tiles div{background:#fff;border:1px solid var(--line);border-radius:1.4rem;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.ss-tiles b{font:800 26px/1 var(--pop);letter-spacing:-.03em;color:var(--dark)}.ss-tiles span{font-size:13px;color:var(--ink)}
+.ss-tiles i{font:400 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-style:normal}
+.ss-band{margin:22px 0 6px}.ss-band .ss-lbl{margin:0 0 4px}.ss-band h3{margin:0;font-weight:800;font-size:clamp(22px,3vw,30px)}
 .ss-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font:400 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:10px 4px 0}
-.ss-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ss-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(51,59,48,.35)}
 @media (max-width:640px){.ss-head{flex-direction:column;align-items:flex-start;gap:8px}.ss-head img{height:40px}.ss-head p{font-size:15px}
 .stTabs [role="tablist"]{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.stTabs [data-testid="stTab"]{padding:0 12px;flex:0 0 auto}
-[data-testid="stDeckGlJsonChart"],[data-testid="stDeckGlJsonChart"]>div{height:58vh!important;min-height:340px}
+[data-testid="stDeckGlJsonChart"],[data-testid="stDeckGlJsonChart"]>div{height:64vh!important;min-height:360px}
+.ss-journey{padding:14px 16px}.ss-journey li{font-size:9px;letter-spacing:.06em}.ss-journey p{font-size:14px}
 .block-container{padding-left:1rem;padding-right:1rem}}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>"""
@@ -96,3 +115,23 @@ def note(text):
 
 def empty(text):
     st.markdown(f'<div class="ss-empty">{text}</div>', unsafe_allow_html=True)
+
+
+def status_strip(current, hidden, newest, hidden_last_seen, recent_days):
+    """One line of data honesty above the funnel: what is current, what is hidden and why."""
+    if current:
+        first = (f'<span><i class="dot"></i><b>{current} listings</b> seen for sale in the last {recent_days} days · '
+                 f'last checked {newest.strftime("%-d %b %Y, %H:%M")} UTC</span>')
+    else:
+        first = f'<span><i class="dot off"></i><b>No listings</b> seen for sale in the last {recent_days} days</span>'
+    second = (f'<span>{hidden} older listings hidden · last seen {hidden_last_seen.strftime("%-d %b %Y")}</span>'
+              if hidden and hidden_last_seen is not None else "")
+    st.markdown(f'<div class="ss-status">{first}{second}</div>', unsafe_allow_html=True)
+
+
+def journey(steps, stage, message):
+    """The funnel rail: steps before `stage` are done, `stage` is now. `message` is plain text built in app.py."""
+    items = "".join(f'<li class="{"done" if i < stage else "now" if i == stage else ""}">'
+                    f'{"✓ " if i < stage else ""}{label.split(" · ")[1]}</li>' for i, label in enumerate(steps))
+    msg = html.escape(message).replace("Next:", "<em>Next:</em>")
+    st.markdown(f'<div class="ss-journey" role="status" aria-live="polite"><ol>{items}</ol><p>{msg}</p></div>', unsafe_allow_html=True)
