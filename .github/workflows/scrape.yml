@@ -1,7 +1,9 @@
 name: Phase 2 Daily Scrape
 on:
   schedule:
-    - cron: '0 0 * * *' # Midnight daily
+    # 22:23 UTC = 00:23 SAST. Off the hour on purpose: '0 0 * * *' started 10-14 hours late (9-13 Dec 2026) because
+    # GitHub delays schedules at the top of the hour under load.
+    - cron: '23 22 * * *'
   workflow_dispatch: 
 
 # One data writer at a time across both workflows: overlapping runs raced each other's pushes.
@@ -16,10 +18,10 @@ jobs:
       contents: write
       issues: write   # data alerts (scripts/alert.sh)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.ref_name }}   # the branch head, not the triggering commit: data commits build on the latest data
-      - uses: actions/setup-python@v4
+      - uses: actions/setup-python@7f4fc3e22c37d6ff65e88745f38bd3157c663f7c # v4
         with:
           python-version: '3.12'
       - name: Install dependencies
