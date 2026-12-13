@@ -28,7 +28,9 @@ from logic.geo import haversine_km  # noqa: E402
 GEOCODES = "data/suburb_geocodes.csv"
 OUT = "data/area_profile.csv"
 STATIONS_OUT = "data/gautrain_stations.csv"
-OVERPASS = "https://overpass-api.de/api/interpreter"
+# Public instances listed on the OSM wiki; the second is tried when the first is busy (502/504/429).
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+GAUTENG_BBOX = "-26.95,27.30,-25.10,28.95"   # south, west, north, east
 UA = {"User-Agent": "second-story-home-discovery/0.3 (github-actions area profile; low-rate, cached)"}
 AROUND_M = 2000
 MAX_AGE_DAYS = 90
@@ -47,16 +49,27 @@ GROUPS = {
 
 
 def overpass(q):
-    time.sleep(2)
-    r = requests.post(OVERPASS, data={"data": q}, headers=UA, timeout=90)
-    r.raise_for_status()
-    return r.json()["elements"]
+    """POST a query, backing off on busy servers; raises after every endpoint and retry fails."""
+    last = None
+    for attempt in range(3):
+        for url in OVERPASS:
+            time.sleep(2 + attempt * 15)
+            try:
+                r = requests.post(url, data={"data": q}, headers=UA, timeout=120)
+                if r.status_code in (429, 502, 503, 504):
+                    last = f"{url} HTTP {r.status_code}"
+                    continue
+                r.raise_for_status()
+                return r.json()["elements"]
+            except requests.RequestException as exc:
+                last = f"{url} {exc}"
+    raise RuntimeError(f"overpass unavailable: {last}")
 
 
 def stations():
-    q = ('[out:json][timeout:60];area["name"="Gauteng"]["boundary"="administrative"]->.g;'
-         '(nwr(area.g)[railway=station][network~"Gautrain",i];nwr(area.g)[railway=station][operator~"Gautrain",i];'
-         'nwr(area.g)[railway=station][name~"Gautrain",i];);out center tags;')
+    b = GAUTENG_BBOX
+    q = (f'[out:json][timeout:60];(nwr[railway=station][network~"Gautrain",i]({b});'
+         f'nwr[railway=station][operator~"Gautrain",i]({b});nwr[railway=station][name~"Gautrain",i]({b}););out center tags;')
     rows = []
     for e in overpass(q):
         lat = e.get("lat", e.get("center", {}).get("lat"))

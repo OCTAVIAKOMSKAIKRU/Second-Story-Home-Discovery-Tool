@@ -6,6 +6,11 @@ on:
     branches: ['claude/**']
     paths: ['.github/workflows/maintenance.yml', 'scripts/**', 'logic/location.py', 'logic/availability.py', 'run_scrape.py', 'scraper/**']
 
+# One data writer at a time across both workflows: overlapping runs raced each other's pushes.
+concurrency:
+  group: data-writes-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   maintenance:
     runs-on: ubuntu-latest
@@ -43,4 +48,5 @@ jobs:
           git config --local user.name "SecondStory-Bot"
           git add data/*.csv
           git diff --staged --quiet || git commit -m "Update listings and geocode cache $(date -u +%FT%TZ)"
+          git pull --rebase origin "${{ github.ref_name }}"
           git push

@@ -4,6 +4,11 @@ on:
     - cron: '0 0 * * *' # Midnight daily
   workflow_dispatch: 
 
+# One data writer at a time across both workflows: overlapping runs raced each other's pushes.
+concurrency:
+  group: data-writes-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   scrape_job:
     runs-on: ubuntu-latest
@@ -26,4 +31,5 @@ jobs:
           git config --local user.name "SecondStory-Bot"
           git add data/*.csv
           git diff --quiet && git diff --staged --quiet || git commit -m "Auto-update listings $(date)"
+          git pull --rebase origin "${{ github.ref_name }}"
           git push
