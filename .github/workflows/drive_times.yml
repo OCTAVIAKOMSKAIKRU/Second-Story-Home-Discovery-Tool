@@ -42,20 +42,58 @@ jobs:
         run: |
           pip install -r requirements.txt
           sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
-      - name: Download the South Africa extract and verify its checksum
+      # The ~7.5-minute download is the slow part, so the verified extract is kept in the Actions cache, one entry per
+      # calendar month: re-runs in the same month (manual, or a drive-time code change) reuse it; the monthly run
+      # starts a new key and so always routes on a fresh map. Caches are per branch (a branch can also read main's)
+      # and GitHub drops entries unused for 7 days. The road graph is not cached: it builds in about a minute.
+      - name: Cache key for the extract (one per calendar month)
+        id: month
+        run: echo "key=osm-south-africa-$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Restore the cached extract
+        id: extract-cache
+        uses: actions/cache/restore@v4
+        with:
+          key: ${{ steps.month.outputs.key }}
+          path: |
+            sa.osm.pbf
+            sa.osm.pbf.md5
+            sa.osm.pbf.source
+      - name: Download the South Africa extract and verify its checksum (skipped on a verified cache hit)
+        env:
+          CACHE_HIT: ${{ steps.extract-cache.outputs.cache-hit }}
+          CACHE_KEY: ${{ steps.month.outputs.key }}
         run: |
-          for url in $EXTRACT_URLS; do
-            echo "trying $url"
-            if curl -fsSL --retry 3 --retry-all-errors --retry-delay 15 -o sa.osm.pbf "$url" \
-               && curl -fsSL --retry 3 --retry-all-errors -o sa.osm.pbf.md5 "$url.md5" \
-               && echo "$(cut -d' ' -f1 sa.osm.pbf.md5)  sa.osm.pbf" | md5sum -c -; then
-              echo "EXTRACT_SOURCE=$url" >> "$GITHUB_ENV"; ok=1; break
-            fi
-            rm -f sa.osm.pbf sa.osm.pbf.md5
-          done
-          [ -n "${ok:-}" ] || { echo "no extract source answered with a verified file"; exit 1; }
+          # The md5 stored with the cached file proves the restore is whole; it was checked against the publisher's
+          # .md5 when the entry was first saved. A hit that fails the check is thrown away and downloaded again.
+          if [ "$CACHE_HIT" = "true" ] && echo "$(cut -d' ' -f1 sa.osm.pbf.md5)  sa.osm.pbf" | md5sum -c -; then
+            echo "EXTRACT_SOURCE=$(cat sa.osm.pbf.source) via Actions cache $CACHE_KEY" >> "$GITHUB_ENV"
+          else
+            [ "$CACHE_HIT" = "true" ] && echo "::warning::cached extract failed its checksum; downloading again"
+            rm -f sa.osm.pbf sa.osm.pbf.md5 sa.osm.pbf.source
+            for url in $EXTRACT_URLS; do
+              echo "trying $url"
+              if curl -fsSL --retry 3 --retry-all-errors --retry-delay 15 -o sa.osm.pbf "$url" \
+                 && curl -fsSL --retry 3 --retry-all-errors -o sa.osm.pbf.md5 "$url.md5" \
+                 && echo "$(cut -d' ' -f1 sa.osm.pbf.md5)  sa.osm.pbf" | md5sum -c -; then
+                echo "$url" > sa.osm.pbf.source
+                echo "EXTRACT_SOURCE=$url" >> "$GITHUB_ENV"; echo "EXTRACT_FRESH=1" >> "$GITHUB_ENV"; ok=1; break
+              fi
+              rm -f sa.osm.pbf sa.osm.pbf.md5
+            done
+            [ -n "${ok:-}" ] || { echo "no extract source answered with a verified file"; exit 1; }
+          fi
           ls -l sa.osm.pbf
           echo "OSM_EXTRACT=$(osmium fileinfo -g header.option.osmosis_replication_timestamp sa.osm.pbf)" >> "$GITHUB_ENV"
+      - name: Save the verified extract to the cache
+        if: env.EXTRACT_FRESH == '1'
+        continue-on-error: true   # a key already saved this month (e.g. after a bad restore) must not fail the run
+        uses: actions/cache/save@v4
+        with:
+          key: ${{ steps.month.outputs.key }}
+          path: |
+            sa.osm.pbf
+            sa.osm.pbf.md5
+            sa.osm.pbf.source
       - name: Cut out Gauteng
         run: osmium extract -b "$GAUTENG_BBOX" sa.osm.pbf -o gauteng.osm.pbf && ls -l gauteng.osm.pbf
       - name: Build the road graph (OSRM car profile)

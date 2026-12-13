@@ -154,9 +154,58 @@ Every change reports, in this order:
 
 Status words carry meaning and are never inflated: **Implemented**, **Tested**, **Verified end to end**, **Deployed**, **Incomplete**.
 
-## 9. Open decisions (owner: Thabang)
+## 9. Caching: every expensive or rate-limited result is computed once, keyed, and traceable
+
+Caching here is a data-engineering decision, not a speed trick. Every cache is a dataset: it has a key, a rule for when
+it goes stale, and provenance columns that say where each row came from. A cache that cannot answer "what produced this
+row, and when?" is a silent data-quality risk.
+
+**9.1 Rules**
+- **Key on what changes the answer.** Input identity (suburb key, extract month), rule version (`rule` column), and engine version (OSRM image digest). Bumping a rule version re-computes only the rows it affects.
+- **Stale by policy, not by accident.** Each cache states its refresh window in code (a named constant), and the window matches how fast the source changes.
+- **Failures are cached as failures.** `error` and `not_found` are different states with different retry rules. An error is retried next run; a confirmed absence waits for its window.
+- **Verify on restore.** A restored artefact is checked (checksum, `check_data.py`) before use, and a bad restore is discarded, never repaired in place.
+- **Writes are atomic and resumable.** tmp file + `os.replace`; save after each unit of work, so a timeout keeps what was done.
+- **Provenance travels with the row:** `rule`, `status`, `*_at` timestamps (UTC, ISO 8601), `source` / `osm_extract` / `profile`.
+- **A cache is never the only copy of a human decision.** Checked overrides live in their own file and win over any cache.
+
+**9.2 Inventory (13 Dec 2026, as built)**
+
+| Cache | Where | Key | Refresh | Provenance | Saves |
+|---|---|---|---|---|---|
+| Suburb geocodes | `data/suburb_geocodes.csv` (git) | `suburb_key` + `rule` (`place-v4`) | once per suburb; `error`/`not_found` retried each run; a new rule re-geocodes | `match`, `precision`, `rule`, `status`, `geocoded_at` | Nominatim's 1 request/s limit |
+| Checked points | `data/suburb_overrides.csv` (git) | `suburb_key` | by hand | `source`, `checked_by`, `checked_on` | not a cache: the human source of truth |
+| Suburb outlines | `data/suburb_shapes.geojson` (git) | `suburb_key` + `rule` (`shape-v2`) | errors next run; "no outline" after 30 days (`RETRY_NONE_DAYS`) | `rule`, `status`, `note`, `fetched_at` | Nominatim polygon calls |
+| Area profile | `data/area_profile.csv` (git) | `suburb_key` + `rule` (`area-v1`) | 90 days (`MAX_AGE_DAYS`); suburbs without counts retried each run within a time budget | `rule`, `computed_at` | Overpass, which often times out |
+| Drive times | `data/drive_times.csv` (git) | whole table per run | monthly workflow | `computed_at`, `osm_extract`, `profile`, `note` | running a routing server when the app is used |
+| OSM extract | GitHub Actions cache | `osm-south-africa-YYYY-MM` | per calendar month; GitHub evicts after 7 days unused; per branch (a branch can read main's) | `sa.osm.pbf.md5`, `sa.osm.pbf.source` | ~7.5-min download from Geofabrik |
+| App data | Streamlit `st.cache_data` (memory) | modification times of the 7 data files | when any file changes | the files themselves | re-reading CSVs on every click |
+
+Deliberately **not** cached: the OSRM road graph (builds in ~1 min; caching it adds a key on extract + image + bbox +
+profile for little gain) and listing scrapes (each run is a new observation; `listing_history.csv` is the history,
+not a cache).
+
+**9.3 Known weaknesses**
+- The git CSVs are both cache and published dataset. Every refresh is a commit, so history grows and two writers can conflict (§0, the January incident). The shared `data-writes-*` concurrency group is the guard today.
+- The Actions cache md5 proves a restore is whole, not that the publisher's file was genuine: the publisher's `.md5` is checked only on the original download, from the same server as the file.
+- No cache records hit/miss counts. Run logs show them, but nothing aggregates them (§4.1).
+
+**9.4 Phase 3 cloud mapping (proposed, not decided; see §10)**
+
+| Today | Phase 3 target | Why |
+|---|---|---|
+| Large binaries in the Actions cache | Cloud Storage bucket, object path keyed like the cache (`osm/south-africa/2026-12/…`), lifecycle rule deletes after N months, object versioning on | Survives the 7-day eviction, readable from any job or branch, auditable |
+| Reference CSVs in git (geocodes, outlines, area, drive times) | BigQuery tables, one per dataset, with the same key + `rule` + `*_at` columns; `MERGE` on the key; partition by `computed_at` month | Dedup by key instead of by file rewrite; history kept without git growth; queryable (§7) |
+| `rule` / `status` / retry constants in scripts | Same constants, plus a run-history table (§4.1) that records hits, misses, errors per run | Cache health becomes a metric with a baseline (§4.2) |
+| Streamlit memory cache | Unchanged for the app; plus a materialised suburb view in BigQuery that the app reads once per data refresh | Cheap reads; no per-click warehouse cost |
+| Scheduled GitHub Actions | Cloud Scheduler + Cloud Run jobs (or keep Actions, writing to GCS/BigQuery with a least-privilege service account, §5.4) | One writer per dataset, credentials outside git |
+
+Cost guard: BigQuery reads must hit partitioned, filtered tables (§7 Q5), and Storage lifecycle rules cap how many old
+extracts are kept. Each needs a budget alert before it goes live.
+
+## 10. Open decisions (owner: Thabang)
 
 - Phase 3 product strategy and target user. The engineering rules above hold whichever is chosen.
 - Whether Property24's terms permit the current scraping. If not, which licensed or official sources replace it.
-- Storage target for snapshots: git CSV (current), Cloud Storage, or BigQuery.
+- Storage target for snapshots and caches: git CSV (current), Cloud Storage, or BigQuery (§9.4 proposes a split).
 - Alert channel and owner for failed runs.
