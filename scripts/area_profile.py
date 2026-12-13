@@ -15,6 +15,7 @@ boundaries and population (docs/DATA_SOURCING.md, "Area profile").
 """
 import math
 import os
+import re
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -28,11 +29,23 @@ from logic.geo import haversine_km  # noqa: E402
 GEOCODES = "data/suburb_geocodes.csv"
 OUT = "data/area_profile.csv"
 STATIONS_OUT = "data/gautrain_stations.csv"
-# Public instances listed on the OSM wiki; the second is tried when the first is busy (502/504/429).
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
-            "https://overpass.kumi.systems/api/interpreter"]
+# Public instances listed on the OSM wiki, tried in order. Override with OVERPASS_URL (comma-separated)
+# to point at one instance, or a private one. Instances behind bot protection answer with an HTML page;
+# the log shows the start of any such answer so the cause is visible.
+OVERPASS = [u.strip() for u in os.environ.get("OVERPASS_URL", "").split(",") if u.strip()] or [
+    "https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+ROUNDS = 2                 # passes over the endpoint list per query
+SERVER_TIMEOUT_S = 60      # [timeout:] given to Overpass
+CLIENT_TIMEOUT_S = 90      # server timeout plus room for queueing
+MAX_COUNT_FAILURES = 3     # consecutive suburbs whose service counts failed before counts are skipped for this run
 GAUTENG_BBOX = "-26.95,27.30,-25.10,28.95"   # south, west, north, east
-UA = {"User-Agent": "second-story-home-discovery/0.3 (github-actions area profile; low-rate, cached)"}
+UA = {"User-Agent": "second-story-home-discovery/0.3 (area profile; low-rate, cached)"}
+NOMINATIM = "https://nominatim.openstreetmap.org/search"
+# The ten Gautrain stations, used only when Overpass cannot return them: each is looked up by name in
+# Nominatim and kept only if OSM tags it as a station inside Gauteng.
+GAUTRAIN = ["Park", "Rosebank", "Sandton", "Marlboro", "Midrand", "Centurion", "Pretoria", "Hatfield",
+            "Rhodesfield", "OR Tambo"]
 AROUND_M = 2000
 MAX_AGE_DAYS = 90
 RULE = "area-v1"
@@ -49,58 +62,159 @@ GROUPS = {
 }
 
 
-def overpass(q):
-    """POST a query, backing off on busy servers; raises after every endpoint and retry fails."""
-    last = None
-    for attempt in range(3):
+class OverpassError(RuntimeError):
+    pass
+
+
+def _describe(r):
+    """Status, content type and the first characters of a response, for the log."""
+    body = " ".join(r.text[:160].split())
+    return f"HTTP {r.status_code} {r.headers.get('Content-Type', '?')}: {body!r}"
+
+
+_blocked = set()  # endpoints that answered with a non-Overpass page (bot check, error page): skipped for this run
+
+
+def overpass(q, rounds=ROUNDS, sleep=None):
+    """POST a query to each endpoint in turn; return its elements or raise OverpassError with every reason."""
+    sleep = sleep or time.sleep
+    reasons = []
+    for attempt in range(rounds):
         for url in OVERPASS:
-            time.sleep(2 + attempt * 15)
+            if url in _blocked:
+                continue
+            sleep(2 + attempt * 20)
             try:
-                r = requests.post(url, data={"data": q}, headers=UA, timeout=120)
-                if r.status_code in (429, 502, 503, 504):
-                    last = f"{url} HTTP {r.status_code}"
-                    print("  overpass busy:", last)
-                    continue
-                r.raise_for_status()
-                return r.json()["elements"]
-            except (requests.RequestException, ValueError) as exc:  # ValueError: an HTML error page, not JSON
-                last = f"{url} {type(exc).__name__}: {str(exc)[:120]}"
-                print("  overpass failed:", last)
-    raise RuntimeError(f"overpass unavailable: {last}")
+                r = requests.post(url, data={"data": q}, headers=UA, timeout=CLIENT_TIMEOUT_S)
+            except requests.RequestException as exc:
+                reasons.append(f"{url} {type(exc).__name__}")
+                print(f"  overpass {url}: {type(exc).__name__}: {str(exc)[:120]}")
+                continue
+            try:
+                payload = r.json() if r.ok else None
+            except ValueError:
+                payload = None
+            if payload is None or "elements" not in payload:
+                reasons.append(f"{url} HTTP {r.status_code}")
+                print(f"  overpass {url}: {_describe(r)}")
+                if r.status_code not in (429, 502, 503, 504):  # not a busy signal: this endpoint will not answer
+                    _blocked.add(url)
+                    print(f"  overpass {url}: skipped for the rest of this run")
+                continue
+            # A query that ran out of time or memory still answers 200 with a 'remark' and partial elements.
+            remark = payload.get("remark", "")
+            if "error" in remark.lower():
+                reasons.append(f"{url} remark")
+                print(f"  overpass {url}: server remark: {remark[:160]}")
+                continue
+            return payload["elements"]
+    raise OverpassError("; ".join(reasons[-len(OVERPASS):]))
+
+
+def _clean(name):
+    return re.sub(r"(?i)\bgautrain\b|\bstation\b", "", name).strip(" -")
+
+
+def stations_from_overpass():
+    b = GAUTENG_BBOX
+    # One indexed scan for stations in Gauteng, filtered in memory, plus the stops of Gautrain route relations.
+    q = (f'[out:json][timeout:{SERVER_TIMEOUT_S}];nwr[railway=station]({b})->.st;'
+         f'(nwr.st[network~"Gautrain",i];nwr.st[operator~"Gautrain",i];nwr.st[name~"Gautrain",i];)->.a;'
+         f'relation[route][network~"Gautrain",i]({b})->.r;'
+         f'(.a;node(r.r)[railway~"^(station|halt)$"];);out center tags;')
+    rows = []
+    for e in overpass(q, rounds=1):
+        lat = e.get("lat", e.get("center", {}).get("lat"))
+        lon = e.get("lon", e.get("center", {}).get("lon"))
+        name = _clean(e.get("tags", {}).get("name", ""))
+        if lat and lon and name:
+            rows.append(dict(name=name, lat=lat, lon=lon, osm_id=f"{e['type']}/{e['id']}", source="overpass"))
+    return rows
+
+
+def _in_gauteng(lat, lon):
+    s, w, n, e = map(float, GAUTENG_BBOX.split(","))
+    return s <= lat <= n and w <= lon <= e
+
+
+def stations_from_nominatim(get=None, sleep=None):
+    """Look up each known Gautrain station by name; keep only OSM railway stations inside Gauteng."""
+    get, sleep = get or requests.get, sleep or time.sleep
+    rows = []
+    for name in GAUTRAIN:
+        sleep(1.1)  # Nominatim policy: at most one request per second
+        try:
+            r = get(NOMINATIM, params={"q": f"{name} Gautrain Station", "format": "jsonv2", "countrycodes": "za",
+                                       "limit": 5}, headers=UA, timeout=30)
+            r.raise_for_status()
+            hits = r.json()
+        except (requests.RequestException, ValueError) as exc:
+            print(f"  nominatim {name}: {type(exc).__name__}")
+            continue
+        for h in hits:
+            lat, lon = float(h["lat"]), float(h["lon"])
+            if h.get("category") in ("railway", "public_transport") and h.get("type") in ("station", "halt") \
+                    and _in_gauteng(lat, lon):
+                rows.append(dict(name=name, lat=lat, lon=lon, osm_id=f"{h.get('osm_type')}/{h.get('osm_id')}",
+                                 source="nominatim"))
+                break
+        else:
+            print(f"  nominatim {name}: no station result")
+    return rows
 
 
 def stations():
-    b = GAUTENG_BBOX
-    # Stations tagged as Gautrain, plus the stops of any Gautrain route relation (tagging varies).
-    q = (f'[out:json][timeout:90];('
-         f'nwr[railway=station][network~"Gautrain",i]({b});nwr[railway=station][operator~"Gautrain",i]({b});'
-         f'nwr[railway=station][name~"Gautrain",i]({b});'
-         f'nwr[public_transport=station][network~"Gautrain",i]({b});)->.a;'
-         f'relation[route~"^(train|light_rail|railway)$"][network~"Gautrain",i]({b})->.r;'
-         f'node(r.r)[railway~"^(station|stop|halt)$"]->.s;node(r.r)[public_transport~"^(station|stop_position)$"]->.p;'
-         f'(.a;.s;.p;);out center tags;')
-    rows = []
-    for e in overpass(q):
-        lat = e.get("lat", e.get("center", {}).get("lat"))
-        lon = e.get("lon", e.get("center", {}).get("lon"))
-        name = e.get("tags", {}).get("name", "")
-        if lat and lon and name:
-            rows.append(dict(name=name, lat=lat, lon=lon, osm_id=f"{e['type']}/{e['id']}"))
-    df = pd.DataFrame(rows, columns=["name", "lat", "lon", "osm_id"])
-    # A route's stop positions repeat per platform: one point per station name (strip 'Gautrain' and 'Station').
-    df["name"] = df["name"].str.replace(r"(?i)\bgautrain\b|\bstation\b", "", regex=True).str.strip(" -")
-    df = df[df["name"] != ""].groupby("name", as_index=False).agg(lat=("lat", "mean"), lon=("lon", "mean"), osm_id=("osm_id", "first"))
+    """Gautrain stations from Overpass, else Nominatim, else the last saved file. Empty if all fail."""
+    try:
+        rows = stations_from_overpass()  # one pass: Nominatim is the quicker fallback
+    except OverpassError as exc:
+        print(f"stations: overpass unavailable ({exc}); trying Nominatim")
+        rows = []
+    if not rows:
+        rows = stations_from_nominatim()
+    df = pd.DataFrame(rows, columns=["name", "lat", "lon", "osm_id", "source"])
+    if df.empty and os.path.exists(STATIONS_OUT):
+        print("stations: using the saved", STATIONS_OUT)
+        return pd.read_csv(STATIONS_OUT)
+    # A route's stops repeat per platform: one point per station name.
+    df = df[df["name"] != ""].groupby("name", as_index=False).agg(
+        lat=("lat", "mean"), lon=("lon", "mean"), osm_id=("osm_id", "first"), source=("source", "first"))
     print(f"{len(df)} Gautrain stations:", ", ".join(sorted(df["name"])) or "none")
     return df
 
 
 def counts(lat, lon):
     body = "".join(f"({g.format(r=AROUND_M, lat=lat, lon=lon)});out count;" for g in GROUPS.values())
-    els = overpass(f"[out:json][timeout:90];{body}")
+    els = overpass(f"[out:json][timeout:{SERVER_TIMEOUT_S}];{body}")
     totals = [int(e["tags"]["total"]) for e in els if e.get("type") == "count"]
     if len(totals) != len(GROUPS):
         raise ValueError(f"expected {len(GROUPS)} counts, got {len(totals)}")
     return dict(zip(GROUPS, totals))
+
+
+def profile_row(g, st_df, hubs, counts_fn):
+    """Distances always; service counts if counts_fn succeeds, else left empty (unknown, never zero)."""
+    d = [(haversine_km(g.lat, g.lon, s.lat, s.lon), s["name"]) for _, s in st_df.iterrows()]
+    near_km, near_name = min(d)
+    row = dict(suburb_key=g.suburb_key, nearest_gautrain=near_name, gautrain_km=round(near_km, 1))
+    for label, hs in hubs.items():
+        row[f"km_{label}"] = round(min(haversine_km(g.lat, g.lon, s.lat, s.lon) for _, s in hs.iterrows()), 1) if not hs.empty else math.nan
+    ok = False
+    if counts_fn is not None:
+        try:
+            row.update(counts_fn(g.lat, g.lon))
+            ok = True
+        except (OverpassError, ValueError) as exc:
+            print(f"{g.suburb_key}: service counts unavailable ({exc})")
+    if not ok:
+        row.update({k: math.nan for k in GROUPS})
+    row.update(around_m=AROUND_M, rule=RULE, computed_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    return row, ok
+
+
+def complete(df):
+    """Rows with every service count present: only these count as done for the cache."""
+    return df[list(GROUPS)].notna().all(axis=1) if all(k in df for k in GROUPS) else pd.Series(False, index=df.index)
 
 
 def main():
@@ -108,41 +222,37 @@ def main():
     geo = geo[geo["status"] == "ok"]
     st_df = stations()
     if st_df.empty:
-        print("no Gautrain stations returned; leaving files unchanged")
+        print("no Gautrain stations from Overpass, Nominatim or a saved file; leaving files unchanged")
         return 1
     st_df.to_csv(STATIONS_OUT, index=False)
     hubs = {label: st_df[st_df["name"].str.lower().str.contains(key)] for label, key in HUBS.items()}
     missing = [k for k, v in hubs.items() if v.empty]
     if missing:
-        print("hub stations not matched in OSM:", missing)
+        print("hub stations not matched:", missing)
 
     cache = pd.read_csv(OUT) if os.path.exists(OUT) else pd.DataFrame(columns=["suburb_key", "computed_at", "rule"])
     fresh_after = datetime.now(timezone.utc) - timedelta(days=MAX_AGE_DAYS)
-    ok = cache[(cache["rule"] == RULE) & (pd.to_datetime(cache["computed_at"], utc=True, errors="coerce") > fresh_after)]
+    ok = cache[(cache["rule"] == RULE) & (pd.to_datetime(cache["computed_at"], utc=True, errors="coerce") > fresh_after)
+               & complete(cache)]
     todo = geo[~geo["suburb_key"].isin(ok["suburb_key"])]
     print(f"{len(geo)} placed suburbs, {len(todo)} to profile")
 
-    rows = []
+    rows, failures, counts_fn = [], 0, counts
     for _, g in todo.iterrows():
-        d = [(haversine_km(g.lat, g.lon, s.lat, s.lon), s["name"]) for _, s in st_df.iterrows()]
-        near_km, near_name = min(d)
-        row = dict(suburb_key=g.suburb_key, nearest_gautrain=near_name, gautrain_km=round(near_km, 1))
-        for label, hs in hubs.items():
-            row[f"km_{label}"] = round(min(haversine_km(g.lat, g.lon, s.lat, s.lon) for _, s in hs.iterrows()), 1) if not hs.empty else math.nan
-        try:
-            row.update(counts(g.lat, g.lon))
-        except Exception as exc:  # leave the suburb for the next run rather than store a wrong zero
-            print(f"{g.suburb_key}: overpass failed ({exc}); skipped")
-            continue
-        row.update(around_m=AROUND_M, rule=RULE, computed_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        row, got = profile_row(g, st_df, hubs, counts_fn)
+        failures = 0 if got else failures + 1
+        if counts_fn and failures >= MAX_COUNT_FAILURES:
+            print(f"service counts failed for {failures} suburbs in a row; saving distances only for the rest")
+            counts_fn = None
         rows.append(row)
-        print(f"{g.suburb_key}: {near_name} {near_km:.1f} km | " + " ".join(f"{k}={row[k]}" for k in GROUPS))
+        print(f"{g.suburb_key}: {row['nearest_gautrain']} {row['gautrain_km']} km | "
+              + (" ".join(f"{k}={row[k]}" for k in GROUPS) if got else "services pending"))
 
     out = pd.concat([ok[~ok["suburb_key"].isin([r["suburb_key"] for r in rows])], pd.DataFrame(rows)], ignore_index=True)
     tmp = OUT + ".tmp"
     out.sort_values("suburb_key").to_csv(tmp, index=False)
     os.replace(tmp, OUT)
-    print(f"saved {OUT}: {len(out)} suburbs")
+    print(f"saved {OUT}: {len(out)} suburbs, {int(complete(out).sum())} with service counts")
     return 0
 
 

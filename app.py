@@ -233,9 +233,12 @@ def living_here(row):
     tiles = "".join(
         f'<div><b>{int(row[c])}</b><span>{label}</span><i>{AR.relative(areas, c, row[c])}</i></div>'
         for c, label in AR.SERVICES.items() if pd.notna(row.get(c)))
-    st.markdown(f'<div class="ss-tiles">{tiles}</div>', unsafe_allow_html=True)
-    note(f"Places mapped in OpenStreetMap within {int(row['around_m']) / 1000:.0f} km of the suburb centre, compared with the "
-         "other suburbs here. Some areas, townships especially, are under-mapped, so a low count can mean missing map data.")
+    if not tiles:
+        note("Nearby services have not been counted for this suburb yet. Commute distances above are ready.")
+    else:
+        st.markdown(f'<div class="ss-tiles">{tiles}</div>', unsafe_allow_html=True)
+        note(f"Places mapped in OpenStreetMap within {int(row['around_m']) / 1000:.0f} km of the suburb centre, compared with the "
+             "other suburbs here. Some areas, townships especially, are under-mapped, so a low count can mean missing map data.")
     note("<b>Safety is not scored yet.</b> We will only show it from SAPS station statistics matched to police precinct "
          "boundaries and population, so the figure is a rate for the right area. Until then, check the "
          "SAPS crime statistics for the local station and ask neighbours and the agent.")

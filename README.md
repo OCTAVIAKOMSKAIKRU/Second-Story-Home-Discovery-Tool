@@ -97,7 +97,7 @@ The app reads the committed snapshot, so it doesn't scrape on start. The 3D base
 - **No Cape Town data yet.** Sourcing is the Phase 3 priority ([docs/DATA_SOURCING.md](docs/DATA_SOURCING.md)).
 - **Live refresh is partial:** the source returns HTTP 503 after the first search page, so each run sees about 22 listings. The history accumulates them, and listings not seen for 7 days are hidden.
 - **Availability is inferred** from search results, not checked on the listing page (those pages refuse automated requests).
-- **Area profile is not built yet:** Overpass refuses GitHub's runners. Run `python scripts/area_profile.py` once from a home connection.
+- **Area profile is partial until Overpass answers:** commute distances come from Gautrain station locations (Overpass, else Nominatim); nearby-service counts need Overpass, which timed out from GitHub and from a home connection on 13 Dec 2026. Suburbs without counts are retried each run. Set `OVERPASS_URL` to try another instance.
 - **Safety is not scored.** See docs/DATA_SOURCING.md for what a defensible rate needs.
 - **Map coverage:** suburbs are placed at OpenStreetMap suburb centres, not addresses. Some (for example Wilro Park, Ruimsig) have no safe match yet and appear in Compare only.
 - **Shortlist** lives in the browser session only; download it to keep it.
