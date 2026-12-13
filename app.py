@@ -328,7 +328,8 @@ with t_discover:
                     + (f'<span><i class="arc"></i>Your commute to {html.escape(hub)}</span>' if hub and sel else "")
                     + "</div>", unsafe_allow_html=True)
         unplaced = int(areas["lat"].isna().sum())
-        note("Columns stand on suburb centres from OpenStreetMap, not exact addresses."
+        note("Map data © OpenStreetMap contributors (ODbL), basemap © CARTO. "
+             "Columns stand on suburb centres from OpenStreetMap, not exact addresses."
              + (f" {unplaced} suburb{'s' if unplaced != 1 else ''} could not be placed and appear in Compare only." if unplaced else ""))
 
         if sel:
