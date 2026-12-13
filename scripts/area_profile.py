@@ -42,7 +42,7 @@ CLIENT_TIMEOUT_S = 90      # total time allowed for one answer: server timeout p
 MAX_COUNT_FAILURES = 3     # consecutive suburbs whose service counts failed before counts are skipped for this run
 # Total time for service counts in one run. A server that answers only now and then resets the failure
 # streak, so without this a run could take hours. Suburbs not reached are done on the next run.
-COUNTS_BUDGET_S = int(os.environ.get("AREA_COUNTS_BUDGET_S", "900"))
+COUNTS_BUDGET_S = int(os.environ.get("AREA_COUNTS_BUDGET_S") or 900)  # empty means default
 GAUTENG_BBOX = "-26.95,27.30,-25.10,28.95"   # south, west, north, east
 UA = {"User-Agent": "second-story-home-discovery/0.3 (area profile; low-rate, cached)"}
 NOMINATIM = "https://nominatim.openstreetmap.org/search"

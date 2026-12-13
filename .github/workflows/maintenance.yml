@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      issues: write   # data alerts (scripts/alert.sh)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,11 +31,13 @@ jobs:
         continue-on-error: true
         run: python scripts/capture_tiles.py
       - name: Refresh listing snapshot and history (same gates as the nightly scrape)
+        id: scrape
         continue-on-error: true   # a failed gate keeps the old files; geocoding still runs
         run: python run_scrape.py
       - name: Geocode suburbs (cached, 1 request/second)
         run: python scripts/geocode_suburbs.py
       - name: Area profile from OpenStreetMap (cached 90 days, 1 query per 2 s)
+        id: area
         continue-on-error: true
         timeout-minutes: 25   # backstop; the script itself stops service counts after 15 minutes
         run: python -u scripts/area_profile.py   # -u: log lines appear as they happen
@@ -45,6 +48,8 @@ jobs:
           name: diag-html
           path: diag/
           retention-days: 3
+      - name: Check data before committing (scripts/check_data.py)
+        run: python scripts/check_data.py
       - name: Commit data changes
         run: |
           git config --local user.email "bot@secondstory.co.za"
@@ -53,3 +58,12 @@ jobs:
           git diff --staged --quiet || git commit -m "Update listings and geocode cache $(date -u +%FT%TZ)"
           git pull --rebase origin "${{ github.ref_name }}"
           git push
+      - name: Alert on failure (one GitHub issue per workflow)
+        if: always() && (failure() || steps.scrape.outcome == 'failure' || steps.area.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WHAT: >-
+            ${{ job.status == 'failure' && 'the job failed (see the red step; data was not committed if the data check failed)' || '' }}
+            ${{ steps.scrape.outcome == 'failure' && 'listing refresh failed a gate, old listings kept;' || '' }}
+            ${{ steps.area.outcome == 'failure' && 'area profile step failed, earlier area data kept;' || '' }}
+        run: bash scripts/alert.sh "$WHAT"

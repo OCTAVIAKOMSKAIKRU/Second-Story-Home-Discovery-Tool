@@ -57,7 +57,7 @@ ui/                     Same structure as Second Story Finance
 scraper/scraper.py      listing parser
 run_scrape.py           scheduled scrape: validate, then replace the snapshot atomically or keep the old one
 scripts/                geocode_suburbs.py (Nominatim, cached), area_profile.py (Overpass, cached), build_demo_data.py,
-                        capture_tiles.py (live-page diagnostic)
+                        check_data.py (data checks), alert.sh (failure alerts), capture_tiles.py (live-page diagnostic)
 data/                   property24_listings.csv (latest snapshot), listing_history.csv (every listing, first/last seen),
                         suburb_geocodes.csv, area_profile.csv and gautrain_stations.csv (when built)
 demo/                   standalone HTML demo: index.html, maths.js (port of affordability.py, parity-tested), data.js (frozen snapshot)
@@ -91,6 +91,19 @@ The app reads the committed snapshot, so it doesn't scrape on start. The basemap
 ## The demo
 
 `demo/index.html` is a standalone walkthrough of the same four steps, for showing the product without running Python. It reads a frozen snapshot (`python scripts/build_demo_data.py` rebuilds it) with no listing links, so it can never send anyone to a sold home. Motion uses GSAP 3.12.5 from cdnjs (the Finance demo's version); without it, or with reduced motion, final values render at once. Open it through any static server, for example `python -m http.server -d demo`, then visit `http://localhost:8000`.
+
+## Data checks and alerts
+
+- `python scripts/check_data.py` checks every `data/*.csv`: no merge conflict markers, unique keys, coordinates inside
+  Gauteng, ISO timestamps not in the future, all 10 Gautrain stations, and area distances that agree with the stations
+  file. It prints each problem and exits 1. Run it before committing data by hand.
+- CI runs it on every push (`tests/test_data_files.py`), and both data workflows run it before committing, so bad data is
+  never committed by the bot.
+- When a data workflow fails, or a step allowed to fail does (listing refresh, area profile), `scripts/alert.sh` opens a
+  GitHub issue titled "Data alert: <workflow>", or comments on the open one. Watch the repository's issues (or turn on
+  GitHub notifications for it) to get these by email. Close the issue once fixed. The repository is public, so alerts
+  name the failed step and link the run, never data rows or settings.
+- Optional settings are listed in `.env.example`. None are secrets.
 
 ## Known limits
 

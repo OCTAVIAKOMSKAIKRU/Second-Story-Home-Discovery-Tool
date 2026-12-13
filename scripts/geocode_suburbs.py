@@ -197,7 +197,9 @@ def main(geocode=None):
 
     out = pd.concat([cache[~cache["suburb_key"].isin([x["suburb_key"] for x in rows])], pd.DataFrame(rows)], ignore_index=True)
     out.loc[(out["status"] == "ok") & (out["precision"].isna() | (out["precision"] == "")), "precision"] = "suburb"
-    out[COLUMNS].sort_values("suburb_key").to_csv(CACHE, index=False)
+    tmp = CACHE + ".tmp"
+    out[COLUMNS].sort_values("suburb_key").to_csv(tmp, index=False)
+    os.replace(tmp, CACHE)  # atomic: an interrupted run never leaves a half-written cache
     print(f"cache now {len(out)} suburbs, {(out['status'] == 'ok').sum()} with coordinates, "
           f"{(out['status'] == 'error').sum()} lookup errors (retried next run)")
     return 0
