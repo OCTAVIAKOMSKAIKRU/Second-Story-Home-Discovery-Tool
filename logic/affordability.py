@@ -85,6 +85,11 @@ def assess(price, buyer):
     )
 
 
+def first_home_finance_band(gross_income):
+    """True when household income falls in the First Home Finance band (eligibility has other conditions)."""
+    return A.FHF_MIN_INCOME <= gross_income <= A.FHF_MAX_INCOME
+
+
 def rent_benchmark(price, province):
     """Phase 1 benchmark: an assumption, shown labelled, never used to rank."""
     return round(price * A.RENT_BENCHMARK_MONTHLY.get(province, A.RENT_BENCHMARK_DEFAULT), 2)

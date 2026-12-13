@@ -1,7 +1,6 @@
 import logging, time, random, re, requests
 from bs4 import BeautifulSoup
 import pandas as pd
-from fake_useragent import UserAgent
 from logic.location import parse_location
 
 log = logging.getLogger("scrape")
@@ -12,7 +11,9 @@ class Property24Scraper:
         self.start_page = start_page
         self.end_page = end_page
         self.session = requests.Session()
-        self.headers = {'User-Agent': UserAgent().random}
+        # An honest, identifying User-Agent. A random browser string disguises the bot, which conflicts with
+        # sourcing data we can defend (docs/DATA_SOURCING.md). If a site refuses this, we ask, we do not disguise.
+        self.headers = {'User-Agent': 'SecondStoryHomeDiscovery/0.3 (research prototype; low-rate, cached)'}
 
     def fetch_page(self, page):
         url = f"{self.base_url}&Page={page}"

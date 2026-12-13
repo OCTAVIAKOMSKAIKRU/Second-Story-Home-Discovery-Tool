@@ -1,7 +1,5 @@
-streamlit
+streamlit>=1.68  # components v2, tab key/on_change, st.pills, pydeck on_select
 requests
 beautifulsoup4
 pandas
-fake-useragent
 geopy
-folium

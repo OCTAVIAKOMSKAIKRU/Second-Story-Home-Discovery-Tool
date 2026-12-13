@@ -1,0 +1,84 @@
+# Data Sourcing: from scraped listings to data we can defend
+
+**Status:** Draft v0.1, 2026-12-13. A proposal for Phase 3, not yet adopted.
+
+**Why this exists:** this product was started by two people who struggled to buy an affordable home in Cape Town while underpaid. It is for first-time buyers looking in from outside the property economy. For them, a wrong number is worse than no number. Every figure must trace back to a source we could name to the buyer, a bank or a regulator.
+
+---
+
+## 1. Where we are (verified 2026-12-13)
+
+| Fact | Evidence |
+|---|---|
+| All 108 listings are in **Gauteng** (Randburg, Roodepoort, Centurion, Krugersdorp, Bedfordview). **None are in Cape Town.** | `data/property24_listings.csv`: town parsed from listing URLs |
+| The listings come from one portal, scraped from its search pages. | `scraper/scraper.py` |
+| The portal returned HTTP 200 for page 1 and **HTTP 503 for page 2**, i.e. it is throttling or blocking automated requests. | Diagnostic workflow run, 2026-12-13 |
+| The portal removed the `.p24_location` element, so every scraped suburb read "Unknown" until the URL-path fix. | Same run |
+| Until today the scraper sent a random browser User-Agent to look like a person. | `scraper/scraper.py` before commit on 2026-12-13 |
+| We have not checked whether the portal's terms allow scraping. | Open decision |
+
+The mission is Cape Town. The data is Gauteng, and the source is pushing back. Phase 3 has to fix sourcing before it adds features.
+
+## 2. Sources that carry their own authority
+
+Use each source for what it is accredited to say. Confirm access terms and licence for every one before ingesting it.
+
+| Need | Source | What it gives | Access |
+|---|---|---|---|
+| Interest rate | South African Reserve Bank (MPC statements) | Repo rate; prime = repo + 3.5. The SARB has consulted on retiring prime. | Public |
+| Transfer duty | SARS transfer duty table | Duty by price bracket | Public |
+| First-time buyer subsidy | First Home Finance (formerly FLISP), NHFC | Eligibility: household income R3,501–R22,000/month, plus other conditions | Public. Subsidy amounts conflict between secondary sources: use the NHFC's own table. |
+| What homes actually sold for | Deeds Office registrations; commercial resellers of deeds data | Registered price and date per erf: the true market, not asking prices | Paid / licensed |
+| Municipal value | City of Cape Town general valuation roll | Municipal valuation per property, which also drives rates | Public lookup. Bulk use needs the City's terms. |
+| City data | City of Cape Town Open Data Portal | Suburb boundaries, services and other civic datasets | Open licence, per dataset |
+| Safety | SAPS crime statistics | Quarterly crime by police station, not by suburb: map with care | Public |
+| Prices and inflation | Stats SA (CPI; check what residential price series it currently publishes) | Context for affordability over time | Public |
+| Live listings | Portals via a **data partnership or licensed feed**, not scraping | What is for sale now | Commercial agreement |
+
+**The strongest pairing for first-time buyers:** asking prices from listings, checked against registered sale prices from the deeds data for the same suburb. That tells a buyer whether an asking price is fair. Asking prices alone can't.
+
+## 3. Scraping: the defender's view, and why we stop there
+
+### How sites detect and block scrapers
+
+Understanding this explains our 503:
+- **Rate:** many requests from one address in a short window.
+- **Identity signals:** request headers, TLS and browser fingerprints, cookies and JavaScript challenges, and the reputation of the IP address (datacenter ranges such as CI runners are often flagged).
+- **Behaviour:** no scrolling, perfectly regular timing, deep pagination.
+- **Response:** throttle (429/503), challenge, or serve different markup.
+
+### What we will not build
+
+Rotating proxies, residential IP pools, randomised or spoofed fingerprints, CAPTCHA solving, or anything else designed to get past a site's refusal. Three reasons:
+- It breaks the access rules the site has set.
+- It can expose Second Story to legal risk under the site's terms and South African law.
+- It contradicts the product's promise. A buyer can't trust a number we weren't allowed to collect.
+
+The random User-Agent was a first step down that road, and it has been removed.
+
+### What we build instead
+
+Each point is either already in the repo or a short step from it.
+1. **Ask first.** Contact the portal about a data partnership or licensed feed, and check robots.txt and the terms before any automated request.
+2. **Identify honestly.** Use a fixed User-Agent that names the project (done). Make few requests, cache them, and back off on 429/503 instead of retrying (failures are now logged, not retried).
+3. **Expect change.** Markup will change without notice. Defend against it with:
+   - parsing from stable signals: URL paths over CSS classes (done)
+   - parser tests built from synthetic test pages (done)
+   - validation gates that refuse a bad snapshot (done)
+   - a manual diagnostic workflow that reports page structure without committing page HTML (done)
+4. **Alert a person.** A failed run must reach an owner (open; see the standards doc, §4.3).
+5. **Prefer records to scrapes.** Deeds, valuation rolls and official tables (section 2) don't change their markup overnight, and they carry authority.
+
+## 4. Security and privacy when collecting
+
+- Collect only what the feature needs. Agent names are personal information under POPIA: the app doesn't show them, and Phase 3 should stop storing them unless a feature needs them.
+- No page HTML in git (diagnostic HTML is a 3-day CI artifact only). No secrets in code: use CI secrets or a secret manager.
+- Geocoding: one request per second, an identifying User-Agent and a permanent cache, per the OpenStreetMap Nominatim policy. Only settlement-type matches in the expected town are accepted. Anything else stays off the map rather than appearing in the wrong place.
+- No usage telemetry from the app (`gatherUsageStats = false`).
+
+## 5. Phase 3 sourcing decisions (owner: Thabang and Kamo)
+
+1. Cape Town first? If so, which sources for listings and for sale prices (section 2)?
+2. Approach the portal for a feed, or stop live listings until there is one?
+3. Budget for licensed deeds data: which provider, at what cost and on what licence terms?
+4. Alert channel and owner for failed data runs.
