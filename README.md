@@ -45,7 +45,9 @@ logic/                  Pure domain code, no Streamlit
   affordability.py      bond, transfer duty, verdicts, ceiling, First Home Finance band
   location.py           suburb / town / province from the listing URL path
   geo.py                distances and neighbouring suburbs
-  listings.py           load snapshot + geocodes, rank, summarise by suburb
+  availability.py       is it still for sale? last_seen bands, tile status, history upsert
+  area.py               commute distances and nearby services per suburb (from data/area_profile.csv)
+  listings.py           load history + geocodes + availability, rank, summarise by suburb
   validation.py         snapshot gates shared by the scrape and the app
 ui/                     Same structure as Second Story Finance
   theme.py              page styling from the shared tokens
@@ -54,9 +56,12 @@ ui/                     Same structure as Second Story Finance
   web/                  tokens.css + motion.js (copied from Finance), homes.js/.css, vendor/gsap.min.js
 scraper/scraper.py      listing parser
 run_scrape.py           scheduled scrape: validate, then replace the snapshot atomically or keep the old one
-scripts/                geocode_suburbs.py (OSM Nominatim, cached), capture_tiles.py (live-page diagnostic)
-data/                   property24_listings.csv (snapshot), suburb_geocodes.csv (cache)
-tests/                  27 tests: maths, parsers, validation, data loading, app boot + budget flow
+scripts/                geocode_suburbs.py (Nominatim, cached), area_profile.py (Overpass, cached), build_demo_data.py,
+                        capture_tiles.py (live-page diagnostic)
+data/                   property24_listings.csv (latest snapshot), listing_history.csv (every listing, first/last seen),
+                        suburb_geocodes.csv, area_profile.csv and gautrain_stations.csv (when built)
+demo/                   standalone HTML demo: index.html, maths.js (port of affordability.py, parity-tested), data.js (frozen snapshot)
+tests/                  maths, JS/Python parity, parsers, availability, validation, area, data loading, app boot
 docs/                   PHASE3_DATA_STANDARDS.md, DATA_SOURCING.md
 .github/workflows/      tests.yml (every push), scrape.yml (nightly), maintenance.yml (geocode + diagnostic)
 ```
@@ -83,11 +88,18 @@ python -m pytest -q
 
 The app reads the committed snapshot, so it doesn't scrape on start. The 3D basemap tiles load from Carto's public CDN in the user's browser.
 
+## The demo
+
+`demo/index.html` is a standalone walkthrough of the same four steps, for showing the product without running Python. It reads a frozen snapshot (`python scripts/build_demo_data.py` rebuilds it) with no listing links, so it can never send anyone to a sold home. Motion uses GSAP 3.12.5 from cdnjs (the Finance demo's version); without it, or with reduced motion, final values render at once. Open it through any static server, for example `python -m http.server -d demo`, then visit `http://localhost:8000`.
+
 ## Known limits
 
 - **No Cape Town data yet.** Sourcing is the Phase 3 priority ([docs/DATA_SOURCING.md](docs/DATA_SOURCING.md)).
-- **Live refresh is blocked:** the source returns HTTP 503 after the first page. The nightly job keeps the last good snapshot rather than saving a bad one.
-- **Map coverage:** 31 of 48 suburbs are on the map, placed at suburb centres, not addresses. The other 17 had no safe OpenStreetMap match and appear in Compare only.
+- **Live refresh is partial:** the source returns HTTP 503 after the first search page, so each run sees about 22 listings. The history accumulates them, and listings not seen for 7 days are hidden.
+- **Availability is inferred** from search results, not checked on the listing page (those pages refuse automated requests).
+- **Area profile is not built yet:** Overpass refuses GitHub's runners. Run `python scripts/area_profile.py` once from a home connection.
+- **Safety is not scored.** See docs/DATA_SOURCING.md for what a defensible rate needs.
+- **Map coverage:** suburbs are placed at OpenStreetMap suburb centres, not addresses. Some (for example Wilro Park, Ruimsig) have no safe match yet and appear in Compare only.
 - **Shortlist** lives in the browser session only; download it to keep it.
 - **"Mentions backup power"** is a keyword match on listing text, not a verified feature.
 - `data/market_summary.csv` is a Phase 1 artefact with a known-wrong figure (R519bn average price). Nothing reads it.

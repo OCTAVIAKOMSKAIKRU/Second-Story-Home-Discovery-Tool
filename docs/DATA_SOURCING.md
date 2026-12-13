@@ -19,6 +19,25 @@
 
 The mission is Cape Town. The data is Gauteng, and the source is pushing back. Phase 3 has to fix sourcing before it adds features.
 
+### Update, later on 2026-12-13: is a listing still for sale?
+
+| Finding | Evidence | What we did |
+|---|---|---|
+| The snapshot the app showed was **last updated 18 Jan 2026**, so most links led to "no longer available". | Git history of the CSV (commit 55c4930); user report | Every listing now carries `last_seen`; anything not seen for 7 days is hidden unless the buyer asks for it (`logic/availability.py`). |
+| Search results list active listings and badge price cuts (`p24_reducedBanner`). | Probe of the live page | The scraper records `Price_Reduced` and matches sold / under-offer wording generically (`Listing_Status`). |
+| **Individual listing pages answer automated requests with HTTP 503**, old and new alike, even at one request per 4 s. | Same probe, 7 listing pages | We do not check listings one by one, and we do not disguise requests to do so. Availability comes from appearing in search results. |
+| The price parser joined "1" from "1 Bedroom" onto R 699 000, reading 6 990 001. The R50k-R50m range check let it through. | Live run log | The parser takes the first rand amount; validation now fails when more than 10% of prices fall outside the search's own price filter. |
+
+`data/listing_history.csv` keeps every listing ever seen with `first_seen`, `last_seen` and `times_seen`. Rows are never deleted: a listing that leaves the results ages out of view on its own.
+
+### Area profile: commute, services, and why safety is not scored yet
+
+| Signal | Source | Status |
+|---|---|---|
+| Distance to the nearest Gautrain station and to job-hub stations (Sandton, Rosebank, Park, Midrand, Centurion, Pretoria, Hatfield) | OpenStreetMap via Overpass (ODbL) | Pipeline built (`scripts/area_profile.py`). **Blocked on GitHub Actions**: every public Overpass instance refused the runners on 13 Dec 2026. Run it once from a home connection; results are cached for 90 days. Straight-line km, not travel time. |
+| Clinics, schools, parks, shops, restaurants, bus and train stops within 2 km | OpenStreetMap via Overpass | Same. Townships and new estates are under-mapped, so the app labels low counts as possibly missing data. |
+| Safety rate | SAPS station crime statistics ([saps.gov.za/services/crimestats.php](https://www.saps.gov.za/services/crimestats.php); history at [DataFirst](https://www.datafirst.uct.ac.za/node/648952)) joined to police precinct boundaries ([open.africa](https://open.africa/dataset/police-station-boundaries), dated 2015-2018; check SAPS for current) and population | **Not scored.** A count per station is not a rate, and the nearest station is not always the precinct that covers a suburb. We show nothing until all three are joined and checked. |
+
 ## 2. Sources that carry their own authority
 
 Use each source for what it is accredited to say. Confirm access terms and licence for every one before ingesting it.
