@@ -68,8 +68,14 @@ def overpass(q):
 
 def stations():
     b = GAUTENG_BBOX
-    q = (f'[out:json][timeout:60];(nwr[railway=station][network~"Gautrain",i]({b});'
-         f'nwr[railway=station][operator~"Gautrain",i]({b});nwr[railway=station][name~"Gautrain",i]({b}););out center tags;')
+    # Stations tagged as Gautrain, plus the stops of any Gautrain route relation (tagging varies).
+    q = (f'[out:json][timeout:90];('
+         f'nwr[railway=station][network~"Gautrain",i]({b});nwr[railway=station][operator~"Gautrain",i]({b});'
+         f'nwr[railway=station][name~"Gautrain",i]({b});'
+         f'nwr[public_transport=station][network~"Gautrain",i]({b});)->.a;'
+         f'relation[route~"^(train|light_rail|railway)$"][network~"Gautrain",i]({b})->.r;'
+         f'node(r.r)[railway~"^(station|stop|halt)$"]->.s;node(r.r)[public_transport~"^(station|stop_position)$"]->.p;'
+         f'(.a;.s;.p;);out center tags;')
     rows = []
     for e in overpass(q):
         lat = e.get("lat", e.get("center", {}).get("lat"))
@@ -77,8 +83,11 @@ def stations():
         name = e.get("tags", {}).get("name", "")
         if lat and lon and name:
             rows.append(dict(name=name, lat=lat, lon=lon, osm_id=f"{e['type']}/{e['id']}"))
-    df = pd.DataFrame(rows).drop_duplicates("name")
-    print(f"{len(df)} Gautrain stations:", ", ".join(sorted(df["name"])))
+    df = pd.DataFrame(rows, columns=["name", "lat", "lon", "osm_id"])
+    # A route's stop positions repeat per platform: one point per station name (strip 'Gautrain' and 'Station').
+    df["name"] = df["name"].str.replace(r"(?i)\bgautrain\b|\bstation\b", "", regex=True).str.strip(" -")
+    df = df[df["name"] != ""].groupby("name", as_index=False).agg(lat=("lat", "mean"), lon=("lon", "mean"), osm_id=("osm_id", "first"))
+    print(f"{len(df)} Gautrain stations:", ", ".join(sorted(df["name"])) or "none")
     return df
 
 
