@@ -1,6 +1,7 @@
 import logging, time, random, re, requests
 from bs4 import BeautifulSoup
 import pandas as pd
+from logic.availability import tile_status
 from logic.location import parse_location
 
 log = logging.getLogger("scrape")
@@ -107,6 +108,11 @@ class Property24Scraper:
 
             resilient = "Yes" if any(w in listing_text for w in ["solar", "inverter", "backup", "battery"]) else "No"
             duty_free = "Yes" if item.select_one(".p24_noTransferDutyBadge") else "No"
+            # Status guardrail: the tile's own words and badges (probe 2026-12-13 found p24_reducedBanner;
+            # sold / under-offer wording is matched generically in case the portal shows it).
+            classes = [c for el in item.find_all(class_=True) for c in el["class"]]
+            status = tile_status(item.get_text(" ", strip=True), classes)
+            reduced = "Yes" if item.select_one(".p24_reducedBanner") else "No"
 
             return {
                 "Title": title,
@@ -119,7 +125,9 @@ class Property24Scraper:
                 "Power_Resilient": resilient,
                 "No_Transfer_Duty": duty_free,
                 "Agent": agent_name,
-                "URL": url
+                "URL": url,
+                "Listing_Status": status,
+                "Price_Reduced": reduced,
             }
         except Exception:
             return None

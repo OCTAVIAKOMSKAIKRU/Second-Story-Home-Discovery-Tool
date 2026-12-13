@@ -12,10 +12,12 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
+from logic.availability import history_from_legacy, upsert_history
 from logic.validation import validate
 from scraper.scraper import Property24Scraper
 
 DATA_FILE = "data/property24_listings.csv"
+HISTORY_FILE = "data/listing_history.csv"   # every listing ever seen, with first_seen / last_seen
 BASE_URL = (
     "https://www.property24.com/for-sale/advanced-search/results"
     "?sp=cid%3d767%2c3%2c7%2c8%2c5%26pf%3d300000%26pt%3d700000"
@@ -23,6 +25,26 @@ BASE_URL = (
 )
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("scrape")
+
+
+def _write(df, path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, path)  # atomic: readers never see a half-written file
+
+
+def update_history(snapshot, seen_at):
+    """Upsert the snapshot into the history; seed it from the legacy CSV the first time."""
+    if os.path.exists(HISTORY_FILE):
+        history = pd.read_csv(HISTORY_FILE)
+    elif os.path.exists(DATA_FILE):
+        history = history_from_legacy(pd.read_csv(DATA_FILE))
+    else:
+        history = None
+    merged = upsert_history(history, snapshot, seen_at)
+    _write(merged, HISTORY_FILE)
+    log.info("history: %d listings, %d seen in this snapshot", len(merged), len(snapshot))
 
 
 def main():
@@ -35,7 +57,8 @@ def main():
         before = len(df)
         df = df.drop_duplicates(subset="Listing_Path").drop(columns="Listing_Path")
         log.info("dropped %d duplicate listings", before - len(df))
-        df["Scraped_At"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        seen_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        df["Scraped_At"] = seen_at
 
     problems = validate(df)
     if problems:
@@ -48,10 +71,8 @@ def main():
         "validated %d rows | price 0 (POA): %d | suburb Unknown: %d",
         len(df), (df["Price"] == 0).sum(), (df["Suburb"] == "Unknown").sum(),
     )
-    os.makedirs(os.path.dirname(DATA_FILE), exist_ok=True)
-    tmp = DATA_FILE + ".tmp"
-    df.to_csv(tmp, index=False)
-    os.replace(tmp, DATA_FILE)  # atomic: readers never see a half-written file
+    update_history(df, seen_at)   # before the snapshot replaces the legacy file it may seed from
+    _write(df, DATA_FILE)
     log.info("saved %s", DATA_FILE)
     return 0
 

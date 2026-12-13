@@ -4,7 +4,7 @@ on:
   # Manual dispatch needs the file on main; until then, run when these files change on a claude/** branch.
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/maintenance.yml', 'scripts/**', 'logic/location.py']
+    paths: ['.github/workflows/maintenance.yml', 'scripts/**', 'logic/location.py', 'logic/availability.py', 'run_scrape.py', 'scraper/**']
 
 jobs:
   maintenance:
@@ -22,9 +22,9 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         run: python scripts/capture_tiles.py
-      - name: Probe listing status markers (temporary)
-        continue-on-error: true
-        run: python scripts/probe_status.py
+      - name: Refresh listing snapshot and history (same gates as the nightly scrape)
+        continue-on-error: true   # a failed gate keeps the old files; geocoding still runs
+        run: python run_scrape.py
       - name: Geocode suburbs (cached, 1 request/second)
         run: python scripts/geocode_suburbs.py
       - name: Keep page HTML as a 3-day artifact (not committed)
@@ -34,10 +34,10 @@ jobs:
           name: diag-html
           path: diag/
           retention-days: 3
-      - name: Commit geocode cache
+      - name: Commit data changes
         run: |
           git config --local user.email "bot@secondstory.co.za"
           git config --local user.name "SecondStory-Bot"
-          git add data/suburb_geocodes.csv
-          git diff --staged --quiet || git commit -m "Update suburb geocode cache $(date -u +%FT%TZ)"
+          git add data/*.csv
+          git diff --staged --quiet || git commit -m "Update listings and geocode cache $(date -u +%FT%TZ)"
           git push

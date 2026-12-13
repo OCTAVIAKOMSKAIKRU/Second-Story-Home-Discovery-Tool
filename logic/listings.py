@@ -5,15 +5,21 @@ import pandas as pd
 
 from logic import assumptions as A
 from logic.affordability import assess, max_price, rent_benchmark
+from logic.availability import annotate, history_from_legacy
 from logic.location import parse_location
 
 LISTINGS_FILE = "data/property24_listings.csv"
+HISTORY_FILE = "data/listing_history.csv"
 GEOCODES_FILE = "data/suburb_geocodes.csv"
 
 
-def load(listings_file=LISTINGS_FILE, geocodes_file=GEOCODES_FILE):
-    """Listings with suburb/town/province from the URL and suburb-centre coordinates when cached."""
-    df = pd.read_csv(listings_file)
+def load(listings_file=LISTINGS_FILE, geocodes_file=GEOCODES_FILE, history_file=HISTORY_FILE, now=None):
+    """Every listing we have seen, with location, coordinates and availability (logic/availability.py).
+    Reads the history when it exists; otherwise the snapshot, dated by its own Scraped_At or the legacy date."""
+    if history_file and os.path.exists(history_file):
+        df = pd.read_csv(history_file)
+    else:
+        df = history_from_legacy(pd.read_csv(listings_file))
     loc = pd.DataFrame([parse_location(u) or {} for u in df["URL"]], index=df.index)
     for col in ("suburb", "town", "province", "suburb_key"):
         df[col] = loc[col] if col in loc else None
@@ -31,7 +37,9 @@ def load(listings_file=LISTINGS_FILE, geocodes_file=GEOCODES_FILE):
         df["lat"] = df["lon"] = float("nan")
     if "Scraped_At" not in df:
         df["Scraped_At"] = None
-    return df
+    for col, default in (("Price_Reduced", "No"), ("Listing_Status", "available")):
+        df[col] = df[col].fillna(default) if col in df else default
+    return annotate(df, now)
 
 
 def with_affordability(df, buyer):

@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from logic.location import parse_location  # noqa: E402
 
 LISTINGS = "data/property24_listings.csv"
+HISTORY = "data/listing_history.csv"  # every listing ever seen; preferred when present
 CACHE = "data/suburb_geocodes.csv"
 COLUMNS = ["suburb_key", "suburb", "town", "province", "lat", "lon", "match", "osm_type", "rule", "status", "geocoded_at"]
 # Rule v2 (2026-12-13): "residential" results were estates or roads named like the suburb, so only
@@ -36,7 +37,7 @@ def _place(results, town):
 
 
 def main():
-    listings = pd.read_csv(LISTINGS)
+    listings = pd.read_csv(HISTORY if os.path.exists(HISTORY) else LISTINGS)
     locs = [parse_location(u) for u in listings["URL"]]
     wanted = pd.DataFrame([l for l in locs if l]).drop_duplicates("suburb_key")
     cache = pd.read_csv(CACHE) if os.path.exists(CACHE) else pd.DataFrame(columns=COLUMNS)
