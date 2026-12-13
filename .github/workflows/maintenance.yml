@@ -1,6 +1,10 @@
 name: Data maintenance (manual)
 on:
   workflow_dispatch:
+  # Manual dispatch needs the file on main; until then, run when these files change on a claude/** branch.
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/maintenance.yml', 'scripts/**', 'logic/location.py']
 
 jobs:
   maintenance:
