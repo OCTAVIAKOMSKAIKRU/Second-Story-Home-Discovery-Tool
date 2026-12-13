@@ -1,0 +1,75 @@
+name: Data maintenance (manual)
+on:
+  workflow_dispatch:
+  # Manual dispatch needs the file on main; until then, run when these files change on a claude/** branch.
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/maintenance.yml', 'scripts/**', 'logic/location.py', 'logic/availability.py', 'run_scrape.py', 'scraper/**']
+
+# One data writer at a time across both workflows: overlapping runs raced each other's pushes.
+concurrency:
+  group: data-writes-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write   # data alerts (scripts/alert.sh)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # the branch head, not the triggering commit: data commits build on the latest data
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Diagnose scraper against live page (manual runs only)
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: python scripts/capture_tiles.py
+      - name: Refresh listing snapshot and history (same gates as the nightly scrape)
+        id: scrape
+        continue-on-error: true   # a failed gate keeps the old files; geocoding still runs
+        run: python run_scrape.py
+      - name: Geocode suburbs (cached, 1 request/second)
+        run: python scripts/geocode_suburbs.py
+      - name: Suburb outlines from OpenStreetMap (cached, 1 request/second)
+        id: shapes
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python -u scripts/suburb_shapes.py
+      - name: Area profile from OpenStreetMap (cached 90 days, 1 query per 2 s)
+        id: area
+        continue-on-error: true
+        timeout-minutes: 25   # backstop; the script itself stops service counts after 15 minutes
+        run: python -u scripts/area_profile.py   # -u: log lines appear as they happen
+      - name: Keep page HTML as a 3-day artifact (not committed)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: diag-html
+          path: diag/
+          retention-days: 3
+      - name: Check data before committing (scripts/check_data.py)
+        run: python scripts/check_data.py
+      - name: Commit data changes
+        run: |
+          git config --local user.email "bot@secondstory.co.za"
+          git config --local user.name "SecondStory-Bot"
+          git add data/*.csv data/*.geojson
+          git diff --staged --quiet || git commit -m "Update listings and geocode cache $(date -u +%FT%TZ)"
+          git pull --rebase origin "${{ github.ref_name }}"
+          git push
+      - name: Alert on failure (one GitHub issue per workflow)
+        if: always() && (failure() || steps.scrape.outcome == 'failure' || steps.shapes.outcome == 'failure' || steps.area.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WHAT: >-
+            ${{ job.status == 'failure' && 'the job failed (see the red step; data was not committed if the data check failed)' || '' }}
+            ${{ steps.scrape.outcome == 'failure' && 'listing refresh failed a gate, old listings kept;' || '' }}
+            ${{ steps.shapes.outcome == 'failure' && 'suburb outlines step failed, earlier outlines kept;' || '' }}
+            ${{ steps.area.outcome == 'failure' && 'area profile step failed, earlier area data kept;' || '' }}
+        run: bash scripts/alert.sh "$WHAT"

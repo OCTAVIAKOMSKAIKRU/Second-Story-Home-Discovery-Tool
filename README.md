@@ -1,79 +1,123 @@
-# Second Story: Home Discovery Tool 🇿🇦
+# Second Story Homes: Home Discovery Tool 🇿🇦
 
-**Turning property listings into decision intelligence for South Africa's Next Gen.**
+**Find a home you can actually afford, and see what is around it.**
 
-This project moves beyond standard property search by addressing the "anxiety triangle" of relocation: **Affordability**, **Lifestyle**, and **Risk** (Load-shedding/Safety).
+A Second Story product, sharing its design system with Second Story Finance. Built for first-time buyers looking in from outside the property economy. It answers one question honestly: *what does this home cost me each month, and can I carry it?* Every figure traces back to a stated source or a stated assumption.
 
----
-
-## 🚀 Phase 1: The "Data Engine" (Completed)
-
-We have successfully stabilized the backend scraper and calculation logic to ensure data accuracy and relevance.
-
-### **Key Improvements Implemented**
-
-#### **1. Robust Data Extraction**
-
-* **Universal Tile Parsing:** Fixed the scraper to correctly parse both **Standard** and **Promo/Pro** listing tiles, solving the issue where suburbs and features returned as `None` or `Unknown`.
-* **Smart Fallbacks:** Implemented logic to extract suburbs directly from listing titles (e.g., "2 Bedroom Apartment in **Ferndale**") when CSS selectors fail.
-* **Clean Pricing:** Added regex cleaning to handle complex developer pricing strings (e.g., converting `500000550000` to a usable `500000`).
-* **Data Integrity:** Fixed the "1.5 Bathrooms" bug where decimals were being read as integers (e.g., `15`).
-
-#### **2. Dynamic "Pain Point" Metrics**
-
-* **📉 Est. Monthly Rent:** Automatically calculated using 2026 market benchmarks (0.95% of price for Gauteng, 0.75% for Cape Town).
-* **📈 Gross Yield:** Computed dynamically to show investment potential immediately (`(Rent * 12) / Price`).
-* **🔦 Power Resilience Scanner:** Scans listing titles for keywords like "Solar," "Inverter," and "Backup" to flag load-shedding-proof homes.
-* **💰 No Transfer Duty:** Identifies and flags properties that save first-time buyers significant upfront costs.
-
-#### **3. Regional Intelligence**
-
-* **Dynamic City Detection:** Automatically categorizes listings into **Johannesburg**, **Cape Town**, or **Durban** based on suburb text to ensure yield calculations use the correct regional multiplier.
+> **Status (13 Dec 2026): Phase 2 prototype, Phase 3 foundations in place.** The listing data is a Gauteng snapshot (108 listings, 48 suburbs). It does **not yet cover Cape Town**, and live refresh is blocked by the source (see [docs/DATA_SOURCING.md](docs/DATA_SOURCING.md)).
 
 ---
 
-## 🗺️ Phase 2: The "Discovery Hub" (In Progress)
+## The flow
 
-Phase 2 shifts focus from **Data Collection** to **Visual Intelligence**. We are building an interactive experience that allows users to explore "Neighborhood Vibe" and make safer decisions.
+| Step | What the user does | What it shows |
+|---|---|---|
+| **1 · Budget** | Enters gross income, deposit, monthly levies and rates; can edit rate and term | Price ceiling at 30% of income, how the snapshot splits (comfortable / stretch / over / price on request), First Home Finance eligibility flag |
+| **2 · Discover** | Taps a suburb on a 3D map, adjusts a "surrounding area" radius | Suburb columns (height = listings, colour = how many fit the budget), neighbouring suburbs with distance, fit and median price |
+| **3 · Compare** | Filters by suburb, verdict, bedrooms; opens cost breakdowns; shortlists | Listings ranked by monthly cost against income, not by price |
+| **4 · Shortlist** | Downloads the shortlist as CSV | The shortlist with every figure and the assumptions used, plus what to do before making an offer |
 
-### **Core Features Roadmap**
+Works on phone and desktop. Step pills scroll on small screens, the map resizes to the viewport, and all motion respects *reduce motion* and data-saver settings.
 
-#### **1. Interactive Map Overlay (Free Tier)**
+## How the numbers work
 
-* **Geocoding:** Convert scraped "Suburb, City" text into Latitude/Longitude coordinates using OpenStreetMap (Nominatim).
-* **Visual Markers:** Plot properties on a map with color-coding to highlight opportunities:
-* 🟢 **Green:** High Yield (>10%)
-* 🔵 **Blue:** Standard Listing
+All calculations live in [`logic/`](logic/) as pure, tested functions. Every assumption, with its source, is in [`logic/assumptions.py`](logic/assumptions.py).
 
+| Figure | Basis | Status |
+|---|---|---|
+| Bond repayment | Standard amortising loan | Tested against a published reference value |
+| Default rate | Prime 10.75%, SARB MPC November 2026 | Checked 13 Dec 2026; user-editable; re-check each MPC |
+| Comfortable / stretch | ≤ 25% / ≤ 30% of gross income | 30% is the common bank guideline; banks run their own checks |
+| Transfer duty | SARS table from April 2025, reported unchanged for 2026/27 | R0 for every listing in this snapshot (all under R1.21m) |
+| First Home Finance | Household income R3,501–R22,000/month | Eligibility flag only; no subsidy amount quoted (sources conflict) |
+| Monthly levies and rates | **User's estimate**: listings don't carry them | Shown as missing when left at 0 |
+| Rent benchmark | Phase 1 % of price | **Unverified assumption.** Shown labelled; never ranks or colours anything |
+| Not included | Attorney fees, bond registration, moving costs | Stated in the app |
 
-* **Hover Insights:** Tooltips displaying Price, Rent, and Yield directly on the map.
+The Phase 1 "gross yield" has been retired as a headline. It was rent estimated from price, divided back by price, so it was the same number for every listing in a city.
 
-#### **2. Advanced "Neighborhood Vibe" (Future API Integration)**
-
-* **Commute Calculators:** (Requires Google Maps API) Calculate drive times to major hubs like Sandton, CBD, or Century City during peak traffic.
-* **Lifestyle POIs:** (Requires Places API) Show proximity to essential Gen Z amenities like **Gautrain stations**, **coffee shops**, and **coworking spaces**.
-
-#### **3. Smart Filtering & UX**
-
-* **"Safe Move" Indicators:** Filter listings specifically for security features (24h guards, boomed areas).
-* **Affordability Score:** A CMS-driven detail page that compares the estimated bond repayment vs. the potential rental income.
-
----
-
-### **How to Run (Phase 1)**
-
-1. **Install Dependencies:**
-```bash
-pip install streamlit pandas beautifulsoup4 requests fake_useragent folium geopy
+## Architecture
 
 ```
+app.py                  Streamlit entry: the four-step flow (UI only)
+logic/                  Pure domain code, no Streamlit
+  assumptions.py        every assumed number, with its source
+  affordability.py      bond, transfer duty, verdicts, ceiling, First Home Finance band
+  location.py           suburb / town / province from the listing URL path
+  geo.py                distances and neighbouring suburbs
+  availability.py       is it still for sale? last_seen bands, tile status, history upsert
+  area.py               commute distances and nearby services per suburb (from data/area_profile.csv)
+  listings.py           load history + geocodes + availability, rank, summarise by suburb
+  validation.py         snapshot gates shared by the scrape and the app
+ui/                     Same structure as Second Story Finance
+  theme.py              page styling from the shared tokens
+  components.py         interactive components (Streamlit components v2, no build step)
+  map3d.py              3D suburb map (pydeck/deck.gl, ships with Streamlit, no API key)
+  web/                  tokens.css + motion.js (copied from Finance), homes.js/.css, vendor/gsap.min.js
+scraper/scraper.py      listing parser
+run_scrape.py           scheduled scrape: validate, then replace the snapshot atomically or keep the old one
+scripts/                geocode_suburbs.py (Nominatim, cached), area_profile.py (Overpass, cached), build_demo_data.py,
+                        suburb_shapes.py (OSM outlines, cached), drive_times.py (OSRM), check_data.py (data checks), alert.sh (failure alerts), capture_tiles.py (live-page diagnostic)
+data/                   property24_listings.csv (latest snapshot), listing_history.csv (every listing, first/last seen),
+                        suburb_geocodes.csv, area_profile.csv, gautrain_stations.csv, suburb_shapes.geojson, drive_times.csv (when built)
+demo/                   standalone HTML demo: index.html, maths.js (port of affordability.py, parity-tested), data.js (frozen snapshot)
+tests/                  maths, JS/Python parity, parsers, availability, validation, area, data loading, app boot
+docs/                   PHASE3_DATA_STANDARDS.md, DATA_SOURCING.md
+.github/workflows/      tests.yml (every push), scrape.yml (nightly), maintenance.yml (geocode, outlines, area),
+                        drive_times.yml (OSRM road graph + drive times, monthly)
+```
 
+**Rule carried over from Finance:** Python computes every figure, and the browser only draws and animates. GSAP 3.15.1 is vendored (no CDN) and drives motion. Without it, or with reduced motion on, the built-in helpers render final values.
 
-2. **Run the Dashboard:**
+## Run it
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+```
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+```
+
 ```bash
 streamlit run app.py
-
 ```
 
+```bash
+python -m pytest -q
+```
 
-*This will trigger the scraper, generate the dataset, and launch the interactive dashboard.*
+The app reads the committed snapshot, so it doesn't scrape on start. The basemap is CARTO Voyager (roads, avenues and street names), loaded from CARTO's CDN in the user's browser with no API key. Check CARTO's basemap terms before commercial use. Google Maps tiles were not used: they need a billed API key that would be exposed in the browser.
+
+## The demo
+
+`demo/index.html` is a standalone walkthrough of the same four steps, for showing the product without running Python. It reads a frozen snapshot (`python scripts/build_demo_data.py` rebuilds it) with no listing links, so it can never send anyone to a sold home. Motion uses GSAP 3.12.5 from cdnjs (the Finance demo's version); without it, or with reduced motion, final values render at once. Open it through any static server, for example `python -m http.server -d demo`, then visit `http://localhost:8000`.
+
+## Data checks and alerts
+
+- `python scripts/check_data.py` checks every `data/*.csv`: no merge conflict markers, unique keys, coordinates inside
+  Gauteng, ISO timestamps not in the future, all 10 Gautrain stations, and area distances that agree with the stations
+  file. It prints each problem and exits 1. Run it before committing data by hand.
+- CI runs it on every push (`tests/test_data_files.py`), and both data workflows run it before committing, so bad data is
+  never committed by the bot.
+- When a data workflow fails, or a step allowed to fail does (listing refresh, area profile), `scripts/alert.sh` opens a
+  GitHub issue titled "Data alert: <workflow>", or comments on the open one. Watch the repository's issues (or turn on
+  GitHub notifications for it) to get these by email. Close the issue once fixed. The repository is public, so alerts
+  name the failed step and link the run, never data rows or settings.
+- Optional settings are listed in `.env.example`. None are secrets.
+
+## Known limits
+
+- **No Cape Town data yet.** Sourcing is the Phase 3 priority ([docs/DATA_SOURCING.md](docs/DATA_SOURCING.md)).
+- **Live refresh is partial:** the source returns HTTP 503 after the first search page, so each run sees about 22 listings. The history accumulates them, and listings not seen for 7 days are hidden.
+- **Availability is inferred** from search results, not checked on the listing page (those pages refuse automated requests).
+- **Price movement is asking prices only:** each listing's first asking price is kept in `data/listing_history.csv` (`First_Price`, from 13 Dec 2026), so cuts and rises show per suburb as listings are re-seen. This is a negotiation signal, not a valuation or capital growth; those need deeds or Lightstone data.
+- **No camera glide in the Streamlit map:** Streamlit applies a new view without deck.gl's transition (tested 13 Dec 2026), so the map jumps to a selected suburb. The demo glides.
+- **Area profile is partial until Overpass answers:** commute distances come from Gautrain station locations (Overpass, else Nominatim); nearby-service counts need Overpass, which timed out from GitHub and from a home connection on 13 Dec 2026. Suburbs without counts are retried each run. Set `OVERPASS_URL` to try another instance.
+- **Safety is not scored.** See docs/DATA_SOURCING.md for what a defensible rate needs.
+- **Map coverage:** suburbs are placed at OpenStreetMap suburb centres, not addresses. Some (for example Wilro Park, Ruimsig) have no safe match yet and appear in Compare only.
+- **Shortlist** lives in the browser session only; download it to keep it.
+- **"Mentions backup power"** is a keyword match on listing text, not a verified feature.
+- `data/market_summary.csv` is a Phase 1 artefact with a known-wrong figure (R519bn average price). Nothing reads it.
+
+General information, not financial advice.

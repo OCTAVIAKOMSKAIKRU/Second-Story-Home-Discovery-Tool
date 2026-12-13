@@ -1,7 +1,7 @@
-streamlit
-requests
-beautifulsoup4
-pandas
-fake-useragent
-geopy
-folium
+# Pinned to the versions CI tests run against (13 Dec 2026). To upgrade: change a pin, run pytest, commit.
+streamlit==1.68.0  # 1.68+ needed: components v2, tab key/on_change, st.pills, pydeck on_select (app.py checks this)
+pydeck==0.9.4      # comes with streamlit; pinned because ui/map3d.py depends on its layer API
+requests==2.34.2
+beautifulsoup4==4.15.0
+pandas==3.1.2
+geopy==2.5.0

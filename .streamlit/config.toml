@@ -1,0 +1,14 @@
+# Same brand theme as Second Story Finance: colours for Streamlit's own widgets, a quieter toolbar.
+[theme]
+base = "light"
+primaryColor = "#CC5833"
+backgroundColor = "#F7F8F2"
+secondaryBackgroundColor = "#EBEDDF"
+textColor = "#333B30"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+# No usage telemetry to Streamlit (Phase 3 standard 5: no data leaves without a reason).
+gatherUsageStats = false
