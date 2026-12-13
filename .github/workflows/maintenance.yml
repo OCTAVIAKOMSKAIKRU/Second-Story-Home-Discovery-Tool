@@ -1,0 +1,34 @@
+name: Data maintenance (manual)
+on:
+  workflow_dispatch:
+
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Diagnose scraper against live page
+        continue-on-error: true
+        run: python scripts/capture_tiles.py
+      - name: Geocode suburbs (cached, 1 request/second)
+        run: python scripts/geocode_suburbs.py
+      - name: Keep page HTML as a 3-day artifact (not committed)
+        uses: actions/upload-artifact@v4
+        with:
+          name: diag-html
+          path: diag/
+          retention-days: 3
+      - name: Commit geocode cache
+        run: |
+          git config --local user.email "bot@secondstory.co.za"
+          git config --local user.name "SecondStory-Bot"
+          git add data/suburb_geocodes.csv
+          git diff --staged --quiet || git commit -m "Update suburb geocode cache $(date -u +%FT%TZ)"
+          git push
