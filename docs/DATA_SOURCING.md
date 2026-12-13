@@ -92,7 +92,7 @@ Each point is either already in the repo or a short step from it.
 
 - Collect only what the feature needs. Agent names are personal information under POPIA: the app doesn't show them, and Phase 3 should stop storing them unless a feature needs them.
 - No page HTML in git (diagnostic HTML is a 3-day CI artifact only). No secrets in code: use CI secrets or a secret manager.
-- Geocoding: one request per second, an identifying User-Agent and a permanent cache, per the OpenStreetMap Nominatim policy. Only settlement-type matches in the expected town are accepted. Anything else stays off the map rather than appearing in the wrong place.
+- Geocoding: one request per second, an identifying User-Agent and a permanent cache, per the OpenStreetMap Nominatim policy. A match must carry the suburb's own name (spaces and case ignored, so "Wilro Park" finds OSM's "Wilropark"), be a settlement-type place (or, for an "... Estate", the named residential area), and lie in the expected town, its metro, or within 15 km of suburbs already placed for that town (portal towns cross council lines). "X North/West/Central" that OSM lacks falls back to X and is recorded with `precision` = `parent area`. Lookup errors are recorded as `error`, not `not_found`, and both are retried every run. Anything else stays off the map rather than appearing in the wrong place.
 - No usage telemetry from the app (`gatherUsageStats = false`).
 
 ## 5. Phase 3 sourcing decisions (owner: Thabang and Kamo)
