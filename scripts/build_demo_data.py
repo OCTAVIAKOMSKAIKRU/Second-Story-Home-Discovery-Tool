@@ -13,7 +13,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from logic import assumptions as A  # noqa: E402
-from logic.area import AREA_FILE, HUBS, SERVICES  # noqa: E402
+from logic.area import AREA_FILE, HUBS, SERVICES, load_shapes  # noqa: E402
 from logic.availability import RECENT_DAYS, shown_by_default  # noqa: E402
 from logic.listings import load  # noqa: E402
 
@@ -41,9 +41,12 @@ def main():
     if os.path.exists(AREA_FILE):
         prof = pd.read_csv(AREA_FILE)
         sub = sub.merge(prof, on="suburb_key", how="left")
+    shapes = load_shapes()  # OSM outlines (scripts/suburb_shapes.py); suburbs without one keep just a column
     suburbs = []
     for _, r in sub.iterrows():
         s = dict(key=r["suburb_key"], suburb=r["suburb"], town=r["town"], lat=_f(r["lat"], 5), lon=_f(r["lon"], 5))
+        if r["suburb_key"] in shapes and not r["placed_at"]:
+            s["shape"] = [[[round(x, 4), round(y, 4)] for x, y in ring] for ring in shapes[r["suburb_key"]]]  # ~10 m
         if r["placed_at"] and pd.notna(r["lat"]):
             s["approx"] = r["placed_at"]  # OSM lacks the suburb; it stands on the area it belongs to
         if "gautrain_km" in r and pd.notna(r.get("gautrain_km")):

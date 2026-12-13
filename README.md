@@ -57,9 +57,9 @@ ui/                     Same structure as Second Story Finance
 scraper/scraper.py      listing parser
 run_scrape.py           scheduled scrape: validate, then replace the snapshot atomically or keep the old one
 scripts/                geocode_suburbs.py (Nominatim, cached), area_profile.py (Overpass, cached), build_demo_data.py,
-                        check_data.py (data checks), alert.sh (failure alerts), capture_tiles.py (live-page diagnostic)
+                        suburb_shapes.py (OSM outlines, cached), check_data.py (data checks), alert.sh (failure alerts), capture_tiles.py (live-page diagnostic)
 data/                   property24_listings.csv (latest snapshot), listing_history.csv (every listing, first/last seen),
-                        suburb_geocodes.csv, area_profile.csv and gautrain_stations.csv (when built)
+                        suburb_geocodes.csv, area_profile.csv, gautrain_stations.csv, suburb_shapes.geojson (when built)
 demo/                   standalone HTML demo: index.html, maths.js (port of affordability.py, parity-tested), data.js (frozen snapshot)
 tests/                  maths, JS/Python parity, parsers, availability, validation, area, data loading, app boot
 docs/                   PHASE3_DATA_STANDARDS.md, DATA_SOURCING.md

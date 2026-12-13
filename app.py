@@ -82,8 +82,13 @@ def _stations(_stamp):
     return AR.load_stations()
 
 
+@st.cache_data(show_spinner=False)
+def _shapes(_stamp):
+    return AR.load_shapes()
+
+
 def _stamp():
-    files = (LISTINGS_FILE, HISTORY_FILE, GEOCODES_FILE, AR.AREA_FILE, AR.STATIONS_FILE)
+    files = (LISTINGS_FILE, HISTORY_FILE, GEOCODES_FILE, AR.AREA_FILE, AR.STATIONS_FILE, AR.SHAPES_FILE)
     return tuple(os.path.getmtime(f) if os.path.exists(f) else 0 for f in files)
 
 
@@ -327,7 +332,9 @@ with t_discover:
         sel = st.session_state.selected
         sel = sel if sel in set(areas["suburb_key"]) else None
         stations = _stations(_stamp())
-        event = st.pydeck_chart(map3d.deck(areas, sel, st.session_state.radius_km, stations, AR.hub_station(stations, hub)),
+        shapes = _shapes(_stamp())
+        event = st.pydeck_chart(map3d.deck(areas, sel, st.session_state.radius_km, stations, AR.hub_station(stations, hub),
+                                           shapes),
                                 on_select="rerun",
                                 selection_mode="single-object", key="map", height=660)
         tapped = map3d.selected_key(event)
@@ -341,7 +348,10 @@ with t_discover:
         unplaced = int(areas["lat"].isna().sum())
         approx = int((areas["lat"].notna() & areas["placed_at"].astype(bool)).sum()) if "placed_at" in areas else 0
         note("Map data © OpenStreetMap contributors (ODbL), basemap © CARTO. "
-             "Columns stand on suburb centres from OpenStreetMap, not exact addresses."
+             + (f"Shaded areas are suburb outlines from OpenStreetMap ({sum(k in shapes for k in areas['suburb_key'])} "
+                "suburbs); the rest stand as columns on their centres. Height is the number of listings. Positions are "
+                "suburbs, not exact addresses." if shapes else
+                "Columns stand on suburb centres from OpenStreetMap, not exact addresses.")
              + (f" {approx} suburb{'s are' if approx != 1 else ' is'} placed approximately, on the area "
                 f"{'they belong' if approx != 1 else 'it belongs'} to." if approx else "")
              + (f" {unplaced} suburb{'s' if unplaced != 1 else ''} could not be placed and appear in Compare only." if unplaced else ""))

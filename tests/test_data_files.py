@@ -65,3 +65,35 @@ def test_override_without_source_is_caught(tmp_path):
 def test_cli_exit_code(tmp_path):
     assert cd.main([_write(tmp_path, gautrain_stations=STATIONS)]) == 0
     assert cd.main([_write(tmp_path, gautrain_stations=STATIONS[:3])]) == 1
+
+
+def _shapes(tmp_path, features):
+    import json
+    (tmp_path / "suburb_shapes.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": features}))
+
+
+def _feature(key, ring, status="ok", when="2026-12-13T00:00:00Z"):
+    return {"type": "Feature", "properties": {"suburb_key": key, "status": status, "fetched_at": when},
+            "geometry": {"type": "Polygon", "coordinates": [ring]} if ring else None}
+
+
+SQUARE = [[27.99, -26.11], [28.01, -26.11], [28.01, -26.09], [27.99, -26.09], [27.99, -26.11]]
+
+
+def test_shapes_good_file_passes(tmp_path):
+    _write(tmp_path, suburb_geocodes=[dict(suburb_key="a", lat=-26.10, lon=28.00, status="ok")])
+    _shapes(tmp_path, [_feature("a", SQUARE), _feature("b", None, status="none")])
+    assert cd.problems(str(tmp_path)) == []
+
+
+@pytest.mark.parametrize("features,expected", [
+    ([_feature("a", SQUARE), _feature("a", SQUARE)], "duplicated suburb_key"),
+    ([_feature("a", [[y, x] for x, y in SQUARE])], "leaves Gauteng"),
+    ([_feature("a", [[x + 0.5, y] for x, y in SQUARE])], "nowhere near"),
+    ([_feature("a", None)], "has no polygon"),
+    ([_feature("a", SQUARE, when="soon")], "bad fetched_at"),
+])
+def test_shapes_problems_are_caught(tmp_path, features, expected):
+    _write(tmp_path, suburb_geocodes=[dict(suburb_key="a", lat=-26.10, lon=28.00, status="ok")])
+    _shapes(tmp_path, features)
+    assert any(expected in p for p in cd.problems(str(tmp_path)))

@@ -36,6 +36,11 @@ jobs:
         run: python run_scrape.py
       - name: Geocode suburbs (cached, 1 request/second)
         run: python scripts/geocode_suburbs.py
+      - name: Suburb outlines from OpenStreetMap (cached, 1 request/second)
+        id: shapes
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python -u scripts/suburb_shapes.py
       - name: Area profile from OpenStreetMap (cached 90 days, 1 query per 2 s)
         id: area
         continue-on-error: true
@@ -54,16 +59,17 @@ jobs:
         run: |
           git config --local user.email "bot@secondstory.co.za"
           git config --local user.name "SecondStory-Bot"
-          git add data/*.csv
+          git add data/*.csv data/*.geojson
           git diff --staged --quiet || git commit -m "Update listings and geocode cache $(date -u +%FT%TZ)"
           git pull --rebase origin "${{ github.ref_name }}"
           git push
       - name: Alert on failure (one GitHub issue per workflow)
-        if: always() && (failure() || steps.scrape.outcome == 'failure' || steps.area.outcome == 'failure')
+        if: always() && (failure() || steps.scrape.outcome == 'failure' || steps.shapes.outcome == 'failure' || steps.area.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
           WHAT: >-
             ${{ job.status == 'failure' && 'the job failed (see the red step; data was not committed if the data check failed)' || '' }}
             ${{ steps.scrape.outcome == 'failure' && 'listing refresh failed a gate, old listings kept;' || '' }}
+            ${{ steps.shapes.outcome == 'failure' && 'suburb outlines step failed, earlier outlines kept;' || '' }}
             ${{ steps.area.outcome == 'failure' && 'area profile step failed, earlier area data kept;' || '' }}
         run: bash scripts/alert.sh "$WHAT"

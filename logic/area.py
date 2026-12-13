@@ -4,12 +4,14 @@ Figures are observations from OpenStreetMap, never scores we invent: straight-li
 Gautrain stations at the main job hubs, and counts of mapped places within 2 km. Comparisons are
 against the other suburbs in the data ('more than most'), not against a national standard.
 """
+import json
 import os
 
 import pandas as pd
 
 AREA_FILE = "data/area_profile.csv"
 STATIONS_FILE = "data/gautrain_stations.csv"
+SHAPES_FILE = "data/suburb_shapes.geojson"  # scripts/suburb_shapes.py
 HUBS = ["Sandton", "Rosebank", "Johannesburg CBD (Park)", "Midrand", "Centurion", "Pretoria CBD", "Hatfield"]
 SERVICES = {  # column -> plain label
     "health": "Clinics, doctors, pharmacies",
@@ -28,6 +30,24 @@ def load_profile(path=AREA_FILE):
 
 def load_stations(path=STATIONS_FILE):
     return pd.read_csv(path)[["name", "lat", "lon"]] if os.path.exists(path) else None
+
+
+def load_shapes(path=SHAPES_FILE):
+    """suburb_key -> list of outer rings ([[lon, lat], ...]) for suburbs with an OSM outline; {} when none."""
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        fc = json.load(f)
+    out = {}
+    for ft in fc.get("features", []):
+        g = ft.get("geometry") or {}
+        if ft.get("properties", {}).get("status") != "ok":
+            continue
+        rings = [g["coordinates"][0]] if g.get("type") == "Polygon" else \
+            [p[0] for p in g["coordinates"]] if g.get("type") == "MultiPolygon" else []
+        if rings:
+            out[ft["properties"]["suburb_key"]] = rings
+    return out
 
 
 # Hub label -> the word that names its Gautrain station in data/gautrain_stations.csv.

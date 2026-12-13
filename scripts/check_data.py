@@ -8,6 +8,7 @@ Each rule here exists because its failure happened, or nearly happened:
 Run: python scripts/check_data.py [data_dir]. Prints every problem and exits 1 if there is any.
 The workflows run it before committing data, and tests/test_data_files.py runs it on every push.
 """
+import json
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -127,6 +128,46 @@ def problems(data_dir="data", now=None):
             if abs(nearest - r["gautrain_km"]) > DISTANCE_TOLERANCE_KM:
                 out.append(f"area_profile.csv: {r['suburb_key']} says {r['gautrain_km']} km to the nearest station, "
                            f"the stations file gives {nearest:.1f} km (stale or measured to a partial station set)")
+    out += _shape_problems(data_dir, geo, now)
+    return out
+
+
+def _shape_problems(data_dir, geo, now):
+    """data/suburb_shapes.geojson: readable, one feature per suburb, outlines in Gauteng around their suburb."""
+    path = os.path.join(data_dir, "suburb_shapes.geojson")
+    if not os.path.exists(path):
+        return []
+    name = "suburb_shapes.geojson"
+    try:
+        with open(path, encoding="utf-8") as f:
+            feats = json.load(f)["features"]
+    except Exception as e:
+        return [f"{name}: cannot be read ({type(e).__name__}: {e})"]
+    out, seen = [], set()
+    points = geo[geo["status"] == "ok"].set_index("suburb_key") if geo is not None else None
+    for ft in feats:
+        p, g = ft.get("properties", {}), ft.get("geometry")
+        key = p.get("suburb_key")
+        if key in seen:
+            out.append(f"{name}: duplicated suburb_key {key}")
+        seen.add(key)
+        when = pd.to_datetime(p.get("fetched_at"), utc=True, errors="coerce", format="ISO8601")
+        if pd.isna(when) or when > pd.Timestamp(now + timedelta(days=1)):
+            out.append(f"{name}: {key} has a bad fetched_at {p.get('fetched_at')!r}")
+        if p.get("status") != "ok":
+            continue
+        if not g or g.get("type") not in ("Polygon", "MultiPolygon"):
+            out.append(f"{name}: {key} is marked ok but has no polygon")
+            continue
+        rings = [g["coordinates"][0]] if g["type"] == "Polygon" else [q[0] for q in g["coordinates"]]
+        pts = [pt for r in rings for pt in r]
+        if not all(_in_gauteng(lat, lon) for lon, lat in pts):
+            out.append(f"{name}: {key} outline leaves Gauteng (lon/lat order?)")
+        elif points is not None and key in points.index:
+            lat, lon = points.loc[key, ["lat", "lon"]]
+            xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+            if not (min(xs) - 0.02 <= lon <= max(xs) + 0.02 and min(ys) - 0.02 <= lat <= max(ys) + 0.02):
+                out.append(f"{name}: {key} outline is nowhere near its geocoded point (wrong suburb?)")
     return out
 
 

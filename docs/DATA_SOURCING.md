@@ -93,6 +93,11 @@ Each point is either already in the repo or a short step from it.
 - Collect only what the feature needs. Agent names are personal information under POPIA: the app doesn't show them, and Phase 3 should stop storing them unless a feature needs them.
 - No page HTML in git (diagnostic HTML is a 3-day CI artifact only). No secrets in code: use CI secrets or a secret manager.
 - Geocoding: one request per second, an identifying User-Agent and a permanent cache, per the OpenStreetMap Nominatim policy. A match must carry the suburb's own name (spaces and case ignored, so "Wilro Park" finds OSM's "Wilropark"), be a settlement-type place (or, for an "... Estate", the named residential area), and lie in the expected town, its metro, or within 15 km of suburbs already placed for that town (portal towns cross council lines). "X North/West/Central" that OSM lacks falls back to X and is recorded with `precision` = `parent area`. Lookup errors are recorded as `error`, not `not_found`, and both are retried every run. Anything else stays off the map rather than appearing in the wrong place.
+- Suburb outlines (`scripts/suburb_shapes.py` -> `data/suburb_shapes.geojson`): each suburb placed by name is looked up
+  once more on Nominatim with its boundary (simplified to about 20 m). An outline is kept only if its OSM name matches,
+  it is a polygon under 15 km across, and it contains the suburb's point (or its centre is within 1.5 km). Parent-area and
+  checked-point suburbs get none. A suburb with no outline in OSM is asked again after 30 days and keeps its column.
+  Outlines are for display, not surveying. Licence: OpenStreetMap contributors, ODbL.
 - Suburbs OpenStreetMap does not have: `data/suburb_overrides.csv` lists them. To place one, open the suburb on a map, take a point near its middle, and fill `lat` (negative, about -26), `lon` (about 28), `source` (e.g. "Google Maps, suburb label"), `checked_by` and `checked_on`. The next maintenance run uses it instead of Nominatim (`precision` = `checked`). A row without a source or checker, or with a point outside Gauteng, is ignored and the log says why. Delete the row's values to go back to Nominatim. The app and demo label `parent area` suburbs as approximate; checked points are not labelled.
 - No usage telemetry from the app (`gatherUsageStats = false`).
 
