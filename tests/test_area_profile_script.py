@@ -95,3 +95,20 @@ def test_failed_counts_keep_distances_and_stay_pending():
     assert not ap.complete(pd.DataFrame([row])).iloc[0]
     full = dict(row, **{k: 1 for k in ap.GROUPS})
     assert ap.complete(pd.DataFrame([full])).iloc[0]
+
+
+def test_counts_stop_when_the_time_budget_is_spent(monkeypatch, tmp_path):
+    """A server that answers now and then never trips the failure streak; the time budget still ends counts."""
+    (tmp_path / "data").mkdir()
+    pd.DataFrame([dict(suburb_key=f"s{i}", lat=-26.1 - i / 100, lon=28.0, status="ok") for i in range(4)]).to_csv(
+        tmp_path / "data" / "suburb_geocodes.csv", index=False)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(ap, "stations", lambda: pd.DataFrame([dict(name="Sandton", lat=-26.1076, lon=28.0567)]))
+    calls = []
+    monkeypatch.setattr(ap, "counts", lambda lat, lon: calls.append(1) or {k: 1 for k in ap.GROUPS})
+    clock = iter(range(0, 10_000, 600))  # each check is 10 minutes later
+    monkeypatch.setattr(ap.time, "monotonic", lambda: next(clock))
+    assert ap.main() == 0
+    out = pd.read_csv("data/area_profile.csv")
+    assert len(out) == 4 and out["gautrain_km"].notna().all()
+    assert 0 < len(calls) < 4 and ap.complete(out).sum() == len(calls)

@@ -39,6 +39,9 @@ ROUNDS = 2                 # passes over the endpoint list per query
 SERVER_TIMEOUT_S = 60      # [timeout:] given to Overpass
 CLIENT_TIMEOUT_S = 90      # server timeout plus room for queueing
 MAX_COUNT_FAILURES = 3     # consecutive suburbs whose service counts failed before counts are skipped for this run
+# Total time for service counts in one run. A server that answers only now and then resets the failure
+# streak, so without this a run could take hours. Suburbs not reached are done on the next run.
+COUNTS_BUDGET_S = int(os.environ.get("AREA_COUNTS_BUDGET_S", "900"))
 GAUTENG_BBOX = "-26.95,27.30,-25.10,28.95"   # south, west, north, east
 UA = {"User-Agent": "second-story-home-discovery/0.3 (area profile; low-rate, cached)"}
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
@@ -185,7 +188,7 @@ def stations():
 
 def counts(lat, lon):
     body = "".join(f"({g.format(r=AROUND_M, lat=lat, lon=lon)});out count;" for g in GROUPS.values())
-    els = overpass(f"[out:json][timeout:{SERVER_TIMEOUT_S}];{body}")
+    els = overpass(f"[out:json][timeout:{SERVER_TIMEOUT_S}];{body}", rounds=1)
     totals = [int(e["tags"]["total"]) for e in els if e.get("type") == "count"]
     if len(totals) != len(GROUPS):
         raise ValueError(f"expected {len(GROUPS)} counts, got {len(totals)}")
@@ -237,8 +240,11 @@ def main():
     todo = geo[~geo["suburb_key"].isin(ok["suburb_key"])]
     print(f"{len(geo)} placed suburbs, {len(todo)} to profile")
 
-    rows, failures, counts_fn = [], 0, counts
+    rows, failures, counts_fn, started = [], 0, counts, time.monotonic()
     for _, g in todo.iterrows():
+        if counts_fn and time.monotonic() - started > COUNTS_BUDGET_S:
+            print(f"service counts stopped after {COUNTS_BUDGET_S} s; saving distances only for the rest")
+            counts_fn = None
         row, got = profile_row(g, st_df, hubs, counts_fn)
         failures = 0 if got else failures + 1
         if counts_fn and failures >= MAX_COUNT_FAILURES:
