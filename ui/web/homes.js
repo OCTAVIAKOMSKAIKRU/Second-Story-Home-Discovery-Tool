@@ -10,7 +10,7 @@ export default function (component) {
   const LBL = { comfortable: 'Comfortable', stretch: 'Stretch', over: 'Over budget', unknown: 'Price on request' };
   const pct = v => (v * 100).toFixed(1).replace('.0', '') + '%';
   // Motion engine: GSAP when it loaded and motion is welcome; otherwise motion.js (which renders final values when CALM).
-  const G = !CALM && window.gsap;
+  const G = !CALM && (typeof GSAP_LIB !== 'undefined' && GSAP_LIB);
   const M = G ? {
     countTo: (el, v, fmt, delay) => { const o = { v: 0 }; el.textContent = fmt(0); G.to(o, { v, duration: 1.2, delay: delay || 0, ease: 'expo.out', onUpdate: () => { el.textContent = fmt(o.v); } }); },
     rise: (nodes, each) => G.from(nodes, { y: 22, opacity: 0, duration: .7, ease: 'expo.out', stagger: (each || 60) / 1000, clearProps: 'transform,opacity' }),

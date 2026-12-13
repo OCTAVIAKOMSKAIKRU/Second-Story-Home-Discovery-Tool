@@ -17,8 +17,12 @@ def _read(name):
         return f.read()
 
 
+# GSAP ships as UMD, which assigns `window.window` when `this` is undefined: forbidden inside an ES module.
+# Running it with a private `this` puts its exports on GSAP_NS.window (GSAP may still register window.gsap itself).
+_GSAP = ("const GSAP_NS = {};\n(function () {\n" + _read("vendor/gsap.min.js") + "\n}).call(GSAP_NS);\n"
+         "const GSAP_LIB = (GSAP_NS.window && GSAP_NS.window.gsap) || null;\n")
 _HOMES = st.components.v2.component(
-    "ss_homes", js=_read("vendor/gsap.min.js") + "\n" + _read("motion.js") + "\n" + _read("homes.js"), css=_read("tokens.css") + "\n" + _read("homes.css"))
+    "ss_homes", js=_GSAP + _read("motion.js") + "\n" + _read("homes.js"), css=_read("tokens.css") + "\n" + _read("homes.css"))
 
 
 def _num(v):
