@@ -17,6 +17,8 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Run Scraper
+        run: python run_scrape.py
+      - name: Smoke-test dashboard on new data
         run: python app.py
       - name: Commit CSV Changes
         run: |
