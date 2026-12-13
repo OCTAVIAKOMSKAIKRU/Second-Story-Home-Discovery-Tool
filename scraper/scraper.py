@@ -5,6 +5,18 @@ from logic.availability import tile_status
 from logic.location import parse_location
 
 log = logging.getLogger("scrape")
+# The first rand amount: "R 699 000" or "R699,000". Stripping every non-digit glued other numbers in the
+# element onto the price (R 699 000 + "1" -> 6 990 001, seen 13 Dec 2026), so match the amount itself.
+_AMOUNT = re.compile(r"R\s*(\d{1,3}(?:[\s\u00a0,]\d{3})+|\d{4,})")
+
+
+def parse_price(text):
+    """Price in rand from a price element's text; 0 for POA, 'request price' or no amount."""
+    t = (text or "").upper()
+    if "POA" in t or "REQUEST PRICE" in t:
+        return 0
+    m = _AMOUNT.search(text or "")
+    return int(re.sub(r"\D", "", m.group(1))) if m else 0
 
 class Property24Scraper:
     def __init__(self, base_url, start_page=1, end_page=1):
@@ -59,26 +71,16 @@ class Property24Scraper:
             baths = get_feature_value("Bathrooms")
             parking = get_feature_value("Parking|Garage")
 
-            # --- 3. PRICE CLEANING (Handling POA and Concatenated Ranges) ---
+            # --- 3. PRICE ---
             price_elem = item.select_one(".p24_price, .p24_priceRange")
             price = 0
-            if price_elem:
-                price_text = price_elem.text.upper()
-                if "POA" in price_text or "REQUEST PRICE" in price_text:
-                    price = 0
+            if price_elem is not None:
+                raw = re.sub(r"\D", "", price_elem.get("content") or "")
+                if raw:
+                    # Microdata amount; a range arrives as two amounts joined (450000450000), keep the first.
+                    price = int(raw[: len(raw) // 2]) if len(raw) >= 10 else int(raw)
                 else:
-                    # Look for digits. Use the content attr if available, else regex the text.
-                    raw_price_str = price_elem.get("content") or re.sub(r"[^\d]", "", price_text)
-                    
-                    # Fix Concatenated Prices (e.g., 450000450000 -> 450000)
-                    # We take the first 6-7 digits or logic based on common property prices
-                    if len(raw_price_str) >= 10: 
-                        # If string is very long, it's likely two prices joined. 
-                        # We split it in half or take the first occurrence of a reasonable price.
-                        mid = len(raw_price_str) // 2
-                        price = int(raw_price_str[:mid])
-                    else:
-                        price = int(raw_price_str) if raw_price_str else 0
+                    price = parse_price(price_elem.get_text(" ", strip=False))
 
             # --- 4. AGENCY / AGENT ---
             agent_name = "N/A"

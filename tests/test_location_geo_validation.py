@@ -63,3 +63,15 @@ def test_validation_gates():
     assert "only 10 rows" in validate(_snapshot(10))[0]
     assert "no usable price" in validate(_snapshot(Price=0))[0]
     assert "Unknown" in validate(_snapshot(Suburb="Unknown"))[0]
+
+
+def test_validation_catches_prices_outside_the_search_band():
+    import pandas as pd
+    from logic.validation import validate
+    base = dict(Title="t", Suburb="Fleurhof", City="Roodepoort", Bedrooms=2, Bathrooms=1, Parking=1,
+                Power_Resilient="No", No_Transfer_Duty="No", Agent="a", URL="https://www.property24.com/x")
+    good = pd.DataFrame([{**base, "Price": 450_000}] * 25)
+    glued = pd.DataFrame([{**base, "Price": 4_500_002}] * 25)   # a digit glued onto R450 000
+    assert validate(good, (300_000, 700_000)) == []
+    assert any("outside the search filter" in p for p in validate(glued, (300_000, 700_000)))
+    assert validate(glued) == []   # without a band the old range check alone lets it through

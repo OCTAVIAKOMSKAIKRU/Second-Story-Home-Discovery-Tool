@@ -18,9 +18,10 @@ from scraper.scraper import Property24Scraper
 
 DATA_FILE = "data/property24_listings.csv"
 HISTORY_FILE = "data/listing_history.csv"   # every listing ever seen, with first_seen / last_seen
+PRICE_BAND = (300_000, 700_000)   # the search filter; validation checks every price falls inside it
 BASE_URL = (
     "https://www.property24.com/for-sale/advanced-search/results"
-    "?sp=cid%3d767%2c3%2c7%2c8%2c5%26pf%3d300000%26pt%3d700000"
+    f"?sp=cid%3d767%2c3%2c7%2c8%2c5%26pf%3d{PRICE_BAND[0]}%26pt%3d{PRICE_BAND[1]}"
     "&PropertyCategory=House%2cApartmentOrFlat"
 )
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -60,7 +61,7 @@ def main():
         seen_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         df["Scraped_At"] = seen_at
 
-    problems = validate(df)
+    problems = validate(df, PRICE_BAND)
     if problems:
         for p in problems:
             log.error("validation failed: %s", p)
