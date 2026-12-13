@@ -29,7 +29,8 @@ GEOCODES = "data/suburb_geocodes.csv"
 OUT = "data/area_profile.csv"
 STATIONS_OUT = "data/gautrain_stations.csv"
 # Public instances listed on the OSM wiki; the second is tried when the first is busy (502/504/429).
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
+            "https://overpass.kumi.systems/api/interpreter"]
 GAUTENG_BBOX = "-26.95,27.30,-25.10,28.95"   # south, west, north, east
 UA = {"User-Agent": "second-story-home-discovery/0.3 (github-actions area profile; low-rate, cached)"}
 AROUND_M = 2000
@@ -58,11 +59,13 @@ def overpass(q):
                 r = requests.post(url, data={"data": q}, headers=UA, timeout=120)
                 if r.status_code in (429, 502, 503, 504):
                     last = f"{url} HTTP {r.status_code}"
+                    print("  overpass busy:", last)
                     continue
                 r.raise_for_status()
                 return r.json()["elements"]
-            except requests.RequestException as exc:
-                last = f"{url} {exc}"
+            except (requests.RequestException, ValueError) as exc:  # ValueError: an HTML error page, not JSON
+                last = f"{url} {type(exc).__name__}: {str(exc)[:120]}"
+                print("  overpass failed:", last)
     raise RuntimeError(f"overpass unavailable: {last}")
 
 
