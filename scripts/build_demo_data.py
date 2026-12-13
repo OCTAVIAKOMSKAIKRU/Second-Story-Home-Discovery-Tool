@@ -32,7 +32,7 @@ def main():
     listings = [dict(
         id=f"h{i}", title=str(r["Title"]), suburb=r["suburb"], town=r["town"], key=r["suburb_key"],
         price=_f(r["price"]), beds=_f(r["bedrooms"]), baths=_f(r["Bathrooms"]) or None, parking=_f(r["Parking"]) or None,
-        reduced=r["Price_Reduced"] == "Yes", seen=r["last_seen_at"].strftime("%-d %b %Y"),
+        reduced=r["Price_Reduced"] == "Yes", move=r.get("price_move", "") or "", seen=r["last_seen_at"].strftime("%-d %b %Y"),
     ) for i, (_, r) in enumerate(df.iterrows())]
 
     sub = df.groupby("suburb_key").agg(suburb=("suburb", "first"), town=("town", "first"),

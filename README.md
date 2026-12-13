@@ -86,7 +86,7 @@ streamlit run app.py
 python -m pytest -q
 ```
 
-The app reads the committed snapshot, so it doesn't scrape on start. The 3D basemap tiles load from Carto's public CDN in the user's browser.
+The app reads the committed snapshot, so it doesn't scrape on start. The basemap is CARTO Voyager (roads, avenues and street names), loaded from CARTO's CDN in the user's browser with no API key. Check CARTO's basemap terms before commercial use. Google Maps tiles were not used: they need a billed API key that would be exposed in the browser.
 
 ## The demo
 
@@ -97,6 +97,8 @@ The app reads the committed snapshot, so it doesn't scrape on start. The 3D base
 - **No Cape Town data yet.** Sourcing is the Phase 3 priority ([docs/DATA_SOURCING.md](docs/DATA_SOURCING.md)).
 - **Live refresh is partial:** the source returns HTTP 503 after the first search page, so each run sees about 22 listings. The history accumulates them, and listings not seen for 7 days are hidden.
 - **Availability is inferred** from search results, not checked on the listing page (those pages refuse automated requests).
+- **Price movement is asking prices only:** each listing's first asking price is kept in `data/listing_history.csv` (`First_Price`, from 13 Dec 2026), so cuts and rises show per suburb as listings are re-seen. This is a negotiation signal, not a valuation or capital growth; those need deeds or Lightstone data.
+- **No camera glide in the Streamlit map:** Streamlit applies a new view without deck.gl's transition (tested 13 Dec 2026), so the map jumps to a selected suburb. The demo glides.
 - **Area profile is partial until Overpass answers:** commute distances come from Gautrain station locations (Overpass, else Nominatim); nearby-service counts need Overpass, which timed out from GitHub and from a home connection on 13 Dec 2026. Suburbs without counts are retried each run. Set `OVERPASS_URL` to try another instance.
 - **Safety is not scored.** See docs/DATA_SOURCING.md for what a defensible rate needs.
 - **Map coverage:** suburbs are placed at OpenStreetMap suburb centres, not addresses. Some (for example Wilro Park, Ruimsig) have no safe match yet and appear in Compare only.

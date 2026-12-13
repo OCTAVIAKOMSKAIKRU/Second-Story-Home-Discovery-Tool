@@ -9,6 +9,7 @@ import os
 import pandas as pd
 
 AREA_FILE = "data/area_profile.csv"
+STATIONS_FILE = "data/gautrain_stations.csv"
 HUBS = ["Sandton", "Rosebank", "Johannesburg CBD (Park)", "Midrand", "Centurion", "Pretoria CBD", "Hatfield"]
 SERVICES = {  # column -> plain label
     "health": "Clinics, doctors, pharmacies",
@@ -23,6 +24,23 @@ REMOTE = "Remote or not decided"
 
 def load_profile(path=AREA_FILE):
     return pd.read_csv(path) if os.path.exists(path) else None
+
+
+def load_stations(path=STATIONS_FILE):
+    return pd.read_csv(path)[["name", "lat", "lon"]] if os.path.exists(path) else None
+
+
+# Hub label -> the word that names its Gautrain station in data/gautrain_stations.csv.
+HUB_STATION = {"Sandton": "sandton", "Rosebank": "rosebank", "Johannesburg CBD (Park)": "park", "Midrand": "midrand",
+               "Centurion": "centurion", "Pretoria CBD": "pretoria", "Hatfield": "hatfield"}
+
+
+def hub_station(stations, hub):
+    """The (name, lat, lon) of a work hub's Gautrain station, or None."""
+    if stations is None or hub not in HUB_STATION:
+        return None
+    hit = stations[stations["name"].str.lower().str.contains(HUB_STATION[hub])]
+    return None if hit.empty else tuple(hit.iloc[0][["name", "lat", "lon"]])
 
 
 def attach(areas, profile):

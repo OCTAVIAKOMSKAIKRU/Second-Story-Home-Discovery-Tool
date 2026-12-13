@@ -54,10 +54,18 @@ def upsert_history(history, snapshot, seen_at):
     if history is None or history.empty:
         snap["first_seen"] = seen_at
         snap["times_seen"] = 1
+        if "Price" in snap:
+            snap["First_Price"] = snap["Price"]
         return snap.reset_index(drop=True)
     prev = history.set_index("listing_id")
     snap["first_seen"] = snap["listing_id"].map(prev["first_seen"]).fillna(seen_at)
     snap["times_seen"] = snap["listing_id"].map(prev["times_seen"]).fillna(0).astype(int) + 1
+    # The asking price when we first saw the listing, kept so later cuts or rises can be measured.
+    # History rows from before this column use their last recorded price: the earliest we still have.
+    if "Price" in snap:
+        last = prev["Price"] if "Price" in prev else pd.Series(dtype=float)
+        earliest = prev["First_Price"].fillna(last) if "First_Price" in prev else last
+        snap["First_Price"] = snap["listing_id"].map(earliest).fillna(snap["Price"])
     kept = history[~history["listing_id"].isin(snap["listing_id"])]
     return pd.concat([kept, snap], ignore_index=True)
 
@@ -69,8 +77,23 @@ def history_from_legacy(legacy):
     h = h.drop_duplicates("listing_id")
     h["first_seen"] = h["last_seen"] = h.get("Scraped_At", pd.Series(index=h.index, dtype=object)).fillna(LEGACY_LAST_SEEN)
     h["times_seen"] = 1
+    if "Price" in h:
+        h["First_Price"] = h["Price"]
     h["Listing_Status"] = h.get("Listing_Status", pd.Series(index=h.index, dtype=object)).fillna("available")
     return h.reset_index(drop=True)
+
+
+def price_moves(df):
+    """Per listing: 'cut', 'rise' or '' against the first asking price we saw, or the portal's reduced tag."""
+    if "Price" not in df:
+        return pd.Series("", index=df.index)
+    now = pd.to_numeric(df["Price"], errors="coerce")
+    first = pd.to_numeric(df["First_Price"], errors="coerce").fillna(now) if "First_Price" in df else now
+    reduced = df.get("Price_Reduced", pd.Series("", index=df.index)).eq("Yes")
+    move = pd.Series("", index=df.index)
+    move[(now < first) | reduced] = "cut"
+    move[(now > first) & ~reduced] = "rise"
+    return move
 
 
 def annotate(df, now=None):

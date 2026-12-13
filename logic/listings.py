@@ -5,7 +5,7 @@ import pandas as pd
 
 from logic import assumptions as A
 from logic.affordability import assess, max_price, rent_benchmark
-from logic.availability import annotate, history_from_legacy
+from logic.availability import annotate, history_from_legacy, price_moves
 from logic.location import parse_location
 
 LISTINGS_FILE = "data/property24_listings.csv"
@@ -39,6 +39,7 @@ def load(listings_file=LISTINGS_FILE, geocodes_file=GEOCODES_FILE, history_file=
         df["Scraped_At"] = None
     for col, default in (("Price_Reduced", "No"), ("Listing_Status", "available")):
         df[col] = df[col].fillna(default) if col in df else default
+    df["price_move"] = price_moves(df)
     return annotate(df, now)
 
 
@@ -63,4 +64,8 @@ def suburbs(df, buyer):
     fit = df[df["price"] <= ceiling].groupby("suburb_key")["listing_id"].count()
     out["within_budget"] = out["suburb_key"].map(fit).fillna(0).astype(int)
     out["fit_share"] = (out["within_budget"] / out["priced"].where(out["priced"] > 0)).fillna(0).round(3)
+    # Asking-price movement on listings we watch: a negotiation signal, not a valuation or a growth rate.
+    moves = df.get("price_move", pd.Series("", index=df.index))
+    for move, col in (("cut", "price_cuts"), ("rise", "price_rises")):
+        out[col] = out["suburb_key"].map(df[moves == move].groupby("suburb_key")["listing_id"].count()).fillna(0).astype(int)
     return out.sort_values(["within_budget", "listings"], ascending=False).reset_index(drop=True)

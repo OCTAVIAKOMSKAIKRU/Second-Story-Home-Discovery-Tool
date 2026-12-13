@@ -3,6 +3,7 @@
 Flow (same step-pill pattern as Second Story Finance): 1 Budget -> 2 Discover (3D map) -> 3 Compare -> 4 Shortlist.
 Every figure comes from logic/; ui/ only draws. The scheduled scrape is run_scrape.py, not this file.
 """
+import html
 import os
 
 import pandas as pd
@@ -65,8 +66,22 @@ def _profile(_stamp):
     return AR.load_profile()
 
 
+@st.cache_data(show_spinner=False)
+def _stations(_stamp):
+    return AR.load_stations()
+
+
 def _stamp():
-    return tuple(os.path.getmtime(f) if os.path.exists(f) else 0 for f in (LISTINGS_FILE, HISTORY_FILE, GEOCODES_FILE, AR.AREA_FILE))
+    files = (LISTINGS_FILE, HISTORY_FILE, GEOCODES_FILE, AR.AREA_FILE, AR.STATIONS_FILE)
+    return tuple(os.path.getmtime(f) if os.path.exists(f) else 0 for f in files)
+
+
+def legend_item(colour, text):
+    """A legend swatch: a fill, or 'ring:#hex' / 'dot:#hex' for the outline and station markers."""
+    kind, _, hexcol = colour.rpartition(":")
+    style = {"ring": f"background:transparent;border:2px solid {hexcol};border-radius:99px",
+             "dot": f"background:{hexcol};border-radius:99px"}.get(kind, f"background:{hexcol}")
+    return f'<span><i style="{style}"></i>{html.escape(text)}</span>'
 
 
 everything = _load(_stamp())
@@ -300,14 +315,18 @@ with t_discover:
     else:
         sel = st.session_state.selected
         sel = sel if sel in set(areas["suburb_key"]) else None
-        event = st.pydeck_chart(map3d.deck(areas, sel, st.session_state.radius_km), on_select="rerun",
+        stations = _stations(_stamp())
+        event = st.pydeck_chart(map3d.deck(areas, sel, st.session_state.radius_km, stations, AR.hub_station(stations, hub)),
+                                on_select="rerun",
                                 selection_mode="single-object", key="map", height=660)
         tapped = map3d.selected_key(event)
         if tapped and tapped != st.session_state.last_tap:
             st.session_state.update(selected=tapped, last_tap=tapped)
             done(f"{areas.set_index('suburb_key').loc[tapped, 'suburb']} selected. Its neighbours are listed below the map.")
-        st.markdown('<div class="ss-legend">' + "".join(f'<span><i style="background:{c}"></i>{t}</span>' for c, t in map3d.LEGEND) + "</div>",
-                    unsafe_allow_html=True)
+        st.markdown('<div class="ss-legend">' + "".join(legend_item(c, t) for c, t in map3d.LEGEND
+                                                           if stations is not None or not c.startswith("dot:"))
+                    + (f'<span><i class="arc"></i>Your commute to {html.escape(hub)}</span>' if hub and sel else "")
+                    + "</div>", unsafe_allow_html=True)
         unplaced = int(areas["lat"].isna().sum())
         note("Columns stand on suburb centres from OpenStreetMap, not exact addresses."
              + (f" {unplaced} suburb{'s' if unplaced != 1 else ''} could not be placed and appear in Compare only." if unplaced else ""))
@@ -323,6 +342,9 @@ with t_discover:
             m2.metric("Median price", rk(row["median_price"]))
             m3.metric("From", rk(row["lowest_price"]))
             m4.metric("Fit share", f"{row['fit_share']:.0%}" if row["priced"] else "–")
+            note(f"<b>Price movement:</b> {map3d.moves_text(row)} on listings we have watched here. A cut can mean room "
+                 "to negotiate. This is asking prices only, not a valuation or a growth rate: those need deeds or "
+                 "Lightstone data.")
             c_l, c_r = st.columns([3, 2], gap="large")
             with c_l:
                 radius = st.slider("Surrounding area (km)", 1, 15, st.session_state.radius_km, key="radius_slider",
