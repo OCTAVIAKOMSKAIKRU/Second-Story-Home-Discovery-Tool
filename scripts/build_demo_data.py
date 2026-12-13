@@ -32,7 +32,7 @@ def main():
     listings = [dict(
         id=f"h{i}", title=str(r["Title"]), suburb=r["suburb"], town=r["town"], key=r["suburb_key"],
         price=_f(r["price"]), beds=_f(r["bedrooms"]), baths=_f(r["Bathrooms"]) or None, parking=_f(r["Parking"]) or None,
-        reduced=r["Price_Reduced"] == "Yes", move=r.get("price_move", "") or "", seen=r["last_seen_at"].strftime("%-d %b %Y"),
+        reduced=r["Price_Reduced"] == "Yes", move=r.get("price_move", "") or "", seen=f'{r["last_seen_at"].day} {r["last_seen_at"]:%b %Y}',
     ) for i, (_, r) in enumerate(df.iterrows())]
 
     sub = df.groupby("suburb_key").agg(suburb=("suburb", "first"), town=("town", "first"),
@@ -52,7 +52,7 @@ def main():
     stations = pd.read_csv(STATIONS)[["name", "lat", "lon"]].round(5).to_dict("records") if os.path.exists(STATIONS) else []
     data = dict(
         built_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        snapshot=dict(seen=seen_at.strftime("%-d %b %Y") if pd.notna(seen_at) else None, listings=len(listings),
+        snapshot=dict(seen=f"{seen_at.day} {seen_at:%b %Y}" if pd.notna(seen_at) else None, listings=len(listings),
                       note=f"Listings seen for sale on Property24 within {RECENT_DAYS} days of the snapshot date. "
                            "Frozen for this demo, so links and agents are left out: the live app checks availability nightly."),
         assumptions=dict(rate=A.DEFAULT_PRIME_RATE_PCT, rateSource=A.PRIME_RATE_SOURCE, term=A.DEFAULT_TERM_YEARS,

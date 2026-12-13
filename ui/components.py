@@ -35,7 +35,7 @@ def seen_label(ts, now=None):
         return "today"
     if days == 1:
         return "yesterday"
-    return f"{days} days ago" if days <= 7 else f"on {pd.Timestamp(ts).strftime('%-d %b %Y')}"
+    return f"{days} days ago" if days <= 7 else f"on {pd.Timestamp(ts).day} {pd.Timestamp(ts):%b %Y}"
 
 
 def _num(v):
