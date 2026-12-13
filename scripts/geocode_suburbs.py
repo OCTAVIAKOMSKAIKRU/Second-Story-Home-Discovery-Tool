@@ -20,17 +20,17 @@ from logic.location import parse_location  # noqa: E402
 
 LISTINGS = "data/property24_listings.csv"
 CACHE = "data/suburb_geocodes.csv"
-COLUMNS = ["suburb_key", "suburb", "town", "province", "lat", "lon", "match", "osm_type", "status", "geocoded_at"]
-PLACE_TYPES = {"suburb", "neighbourhood", "quarter", "city_district", "town", "village", "hamlet",
-               "residential", "city", "isolated_dwelling", "locality"}
+COLUMNS = ["suburb_key", "suburb", "town", "province", "lat", "lon", "match", "osm_type", "rule", "status", "geocoded_at"]
+# Rule v2 (2026-12-13): "residential" results were estates or roads named like the suburb, so only
+# settlement types count, and the result's address must name the expected town.
+RULE = "place-v2"
+PLACE_TYPES = {"suburb", "neighbourhood", "quarter", "city_district", "town", "village", "hamlet", "city"}
 
 
-def _place(results):
-    """First result that is a place (not a road, building or amenity), else None."""
+def _place(results, town):
+    """First settlement-type result whose address names the expected town, else None."""
     for hit in results or []:
-        raw = hit.raw
-        if raw.get("addresstype") in PLACE_TYPES or raw.get("class") == "place" or (
-                raw.get("class") == "boundary" and raw.get("type") == "administrative"):
+        if hit.raw.get("addresstype") in PLACE_TYPES and town.lower() in hit.address.lower():
             return hit
     return None
 
@@ -40,8 +40,9 @@ def main():
     locs = [parse_location(u) for u in listings["URL"]]
     wanted = pd.DataFrame([l for l in locs if l]).drop_duplicates("suburb_key")
     cache = pd.read_csv(CACHE) if os.path.exists(CACHE) else pd.DataFrame(columns=COLUMNS)
-    if "osm_type" not in cache:  # cache from before the place-only rule: redo it all
-        cache = pd.DataFrame(columns=COLUMNS)
+    if "rule" not in cache:
+        cache["rule"] = ""
+    cache = cache[cache["rule"] == RULE]  # rows made under an older rule are redone
     todo = wanted[~wanted["suburb_key"].isin(cache.loc[cache["status"] == "ok", "suburb_key"])]
     print(f"{len(wanted)} suburbs in listings, {len(todo)} to geocode")
 
@@ -54,13 +55,13 @@ def main():
         name = r.suburb[:-3] if r.suburb.endswith(" Ah") else r.suburb  # "AH" = agricultural holdings
         hit = None
         for q in (f"{name}, {r.town}, {r.province}", f"{name}, {r.province}"):
-            hit = _place(geocode(q, country_codes="za", exactly_one=False, limit=5))
+            hit = _place(geocode(q, country_codes="za", exactly_one=False, limit=5), r.town)
             if hit:
                 break
         rows.append(dict(
             suburb_key=r.suburb_key, suburb=r.suburb, town=r.town, province=r.province,
             lat=round(hit.latitude, 6) if hit else None, lon=round(hit.longitude, 6) if hit else None,
-            match=hit.address if hit else "", osm_type=hit.raw.get("addresstype", "") if hit else "",
+            match=hit.address if hit else "", osm_type=hit.raw.get("addresstype", "") if hit else "", rule=RULE,
             status="ok" if hit else "not_found",
             geocoded_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         ))
