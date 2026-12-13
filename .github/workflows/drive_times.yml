@@ -17,7 +17,11 @@ concurrency:
 env:
   # OSRM v26.4.0, pinned by digest (checked 13 Dec 2026) so every run uses the same routing engine.
   OSRM_IMAGE: ghcr.io/project-osrm/osrm-backend@sha256:d01fa0c7b74cea5ef89565222840e66c7359e0db1d8a2ff59eb62dec1dc6858e
-  EXTRACT_URL: https://download.geofabrik.de/africa/south-africa-latest.osm.pbf
+  # South Africa extract, tried in order. 13 Dec 2026: Geofabrik refused the runner's connection (curl exit 7),
+  # so OpenStreetMap France's extract server is the fallback. Both publish an .md5 next to the file.
+  EXTRACT_URLS: >-
+    https://download.geofabrik.de/africa/south-africa-latest.osm.pbf
+    https://download.openstreetmap.fr/extracts/africa/south_africa-latest.osm.pbf
   GAUTENG_BBOX: 27.0,-27.0,29.2,-25.0   # same generous box as scripts/check_data.py
 
 jobs:
@@ -38,11 +42,18 @@ jobs:
         run: |
           pip install -r requirements.txt
           sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
-      - name: Download the South Africa extract (Geofabrik) and verify its checksum
+      - name: Download the South Africa extract and verify its checksum
         run: |
-          curl -fsSL --retry 3 -o sa.osm.pbf "$EXTRACT_URL"
-          curl -fsSL --retry 3 -o sa.osm.pbf.md5 "$EXTRACT_URL.md5"
-          echo "$(cut -d' ' -f1 sa.osm.pbf.md5)  sa.osm.pbf" | md5sum -c -
+          for url in $EXTRACT_URLS; do
+            echo "trying $url"
+            if curl -fsSL --retry 3 --retry-all-errors --retry-delay 15 -o sa.osm.pbf "$url" \
+               && curl -fsSL --retry 3 --retry-all-errors -o sa.osm.pbf.md5 "$url.md5" \
+               && echo "$(cut -d' ' -f1 sa.osm.pbf.md5)  sa.osm.pbf" | md5sum -c -; then
+              echo "EXTRACT_SOURCE=$url" >> "$GITHUB_ENV"; ok=1; break
+            fi
+            rm -f sa.osm.pbf sa.osm.pbf.md5
+          done
+          [ -n "${ok:-}" ] || { echo "no extract source answered with a verified file"; exit 1; }
           ls -l sa.osm.pbf
           echo "OSM_EXTRACT=$(osmium fileinfo -g header.option.osmosis_replication_timestamp sa.osm.pbf)" >> "$GITHUB_ENV"
       - name: Cut out Gauteng
@@ -72,7 +83,7 @@ jobs:
           git config --local user.email "bot@secondstory.co.za"
           git config --local user.name "SecondStory-Bot"
           git add data/drive_times.csv
-          git diff --staged --quiet || git commit -m "Update drive times (OSRM, OSM extract $OSM_EXTRACT)"
+          git diff --staged --quiet || git commit -m "Update drive times (OSRM, OSM extract $OSM_EXTRACT from $EXTRACT_SOURCE)"
           git pull --rebase origin "${{ github.ref_name }}"
           git push
       - name: Alert on failure (one GitHub issue per workflow)
