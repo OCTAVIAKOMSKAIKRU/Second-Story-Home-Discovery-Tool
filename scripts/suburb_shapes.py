@@ -26,7 +26,7 @@ GEOCODES = "data/suburb_geocodes.csv"
 SHAPES = "data/suburb_shapes.geojson"
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
 USER_AGENT = "second-story-home-discovery/0.4 (github-actions suburb shapes)"
-RULE = "shape-v1"
+RULE = "shape-v2"  # v2: records why a suburb has no outline (note); refetches v1 rows once
 SIMPLIFY_DEG = 0.0002   # ~20 m: Nominatim drops detail finer than this
 MAX_SPAN_KM = 15
 NEAR_KM = 1.5
@@ -73,6 +73,26 @@ def pick(results, names, lat, lon):
         if near or any(inside(lon, lat, ring) for ring in rings):
             return r
     return None
+
+
+def why_not(results, names, lat, lon):
+    """Why no result was accepted, one short phrase per candidate, for the log and the cache's note."""
+    if not results:
+        return "no results"
+    wanted, out = {_norm(n) for n in names}, []
+    for r in results[:3]:
+        name, kind = r.get("name", ""), (r.get("geojson") or {}).get("type", "no geometry")
+        rings = _rings(r.get("geojson") or {})
+        if _norm(name) not in wanted:
+            reason = "other name"
+        elif not rings:
+            reason = f"only a {kind.lower()}"
+        elif span_km(rings) > MAX_SPAN_KM:
+            reason = f"too large ({span_km(rings):.0f} km)"
+        else:
+            reason = "does not contain the point"
+        out.append(f"{name or '?'} [{r.get('category', r.get('class', ''))}/{r.get('type', '')}]: {reason}")
+    return "; ".join(out)
 
 
 def _round(geom):
@@ -129,25 +149,28 @@ def main(get=None, sleep=None, now=None):
     first = True
     for r in todo:
         names = variants(r.suburb)
-        hit, err = None, ""
+        hit, err, reasons = None, "", []
         try:
             for name in names:
                 for q in (f"{name}, {r.town}, {r.province}", f"{name}, {r.province}"):
                     if not first:
                         sleep(1.1)  # Nominatim usage policy: at most one request per second
                     first = False
-                    hit = pick(fetch(get, q), names, r.lat, r.lon)
+                    results = fetch(get, q)
+                    hit = pick(results, names, r.lat, r.lon)
                     if hit:
                         break
+                    reasons.append(f"{q!r}: {why_not(results, names, r.lat, r.lon)}")
                 if hit:
                     break
         except Exception as e:  # network or server: record and retry next run, never guess a shape
             err = f"{type(e).__name__}: {str(e)[:100]}"
         status = "ok" if hit else ("error" if err else "none")
         props = dict(suburb_key=r.suburb_key, suburb=r.suburb, status=status, rule=RULE, fetched_at=_now(),
-                     osm_id=f"{hit.get('osm_type')}/{hit.get('osm_id')}" if hit else "", note=err)
+                     osm_id=f"{hit.get('osm_type')}/{hit.get('osm_id')}" if hit else "",
+                     note=err or ("" if hit else " | ".join(reasons)[:400]))
         features[r.suburb_key] = dict(type="Feature", properties=props, geometry=_round(hit["geojson"]) if hit else None)
-        print(f"{r.suburb_key}: {status}{' ' + err if err else ''}")
+        print(f"{r.suburb_key}: {status} {props['note']}".rstrip())
         save(features)  # after each suburb, so an interrupted run keeps what it fetched
     if not todo:
         save(features)

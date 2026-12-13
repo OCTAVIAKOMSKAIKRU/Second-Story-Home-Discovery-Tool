@@ -92,3 +92,12 @@ def test_one_request_per_second(tmp_path, monkeypatch):
     waits = []
     ss.main(get=lambda url, params, **kw: Resp([]), sleep=waits.append)
     assert waits and all(w >= 1.0 for w in waits)
+
+
+def test_why_not_names_the_reason():
+    point = dict(result("Fleurhof"), geojson={"type": "Point", "coordinates": [27.86, -26.11]})
+    big = [[27.5, -26.4], [28.3, -26.4], [28.3, -25.9], [27.5, -25.9], [27.5, -26.4]]
+    assert ss.why_not([], ["Fleurhof"], -26.11, 27.86) == "no results"
+    assert "only a point" in ss.why_not([point], ["Fleurhof"], -26.11, 27.86)
+    assert "other name" in ss.why_not([result("Florida")], ["Fleurhof"], -26.11, 27.86)
+    assert "too large" in ss.why_not([result("Fleurhof", ring=big)], ["Fleurhof"], -26.11, 27.86)
