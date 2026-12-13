@@ -118,10 +118,10 @@ def status_strip(current, hidden, newest, hidden_last_seen, recent_days):
     """One line of data honesty above the funnel: what is current, what is hidden and why."""
     if current:
         first = (f'<span><i class="dot"></i><b>{current} listings</b> seen for sale in the last {recent_days} days · '
-                 f'last checked {newest.strftime("%-d %b %Y, %H:%M")} UTC</span>')
+                 f'last checked {newest.day} {newest:%b %Y, %H:%M} UTC</span>')
     else:
         first = f'<span><i class="dot off"></i><b>No listings</b> seen for sale in the last {recent_days} days</span>'
-    second = (f'<span>{hidden} older listings hidden · last seen {hidden_last_seen.strftime("%-d %b %Y")}</span>'
+    second = (f'<span>{hidden} older listings hidden · last seen {hidden_last_seen.day} {hidden_last_seen:%b %Y}</span>'
               if hidden and hidden_last_seen is not None else "")
     st.markdown(f'<div class="ss-status">{first}{second}</div>', unsafe_allow_html=True)
 
