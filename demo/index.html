@@ -427,7 +427,7 @@ function drawMap() {
     out += `<g class="col" tabindex="0" role="button" data-k="${esc(s.key)}" aria-label="${esc(s.suburb)}: ${s.fit} of ${s.n} homes fit">
       <ellipse cx="${x}" cy="${y}" rx="${w}" ry="${w * .5}" fill="${c2}"/><rect x="${x - w}" y="${y - h}" width="${w * 2}" height="${h}" fill="${c2}"/>
       <rect x="${x - w}" y="${y - h}" width="${w}" height="${h}" fill="${c1}" opacity=".55"/>
-      <ellipse class="top" cx="${x}" cy="${y - h}" rx="${w}" ry="${w * .5}" fill="${c1}" ${s.key === S.sel ? 'stroke="#CC5833" stroke-width="3"' : ''}/><title>${esc(s.suburb)}: ${s.fit} of ${s.n} fit${s.cuts ? ' · ' + s.cuts + ' asking price cut' + (s.cuts > 1 ? 's' : '') : ''}</title></g>`;
+      <ellipse class="top" cx="${x}" cy="${y - h}" rx="${w}" ry="${w * .5}" fill="${c1}" ${s.key === S.sel ? 'stroke="#CC5833" stroke-width="3"' : ''}/><title>${esc(s.suburb)}${s.approx ? ' (approximate, placed at ' + esc(s.approx) + ')' : ''}: ${s.fit} of ${s.n} fit${s.cuts ? ' · ' + s.cuts + ' asking price cut' + (s.cuts > 1 ? 's' : '') : ''}</title></g>`;
     const ly = y - (14 + s.n / maxN * 150) * S.grow - 14;
     if (s.key === S.sel || (top.has(s.key) && free(x, ly))) labels.push([x, ly]);
     else continue;
@@ -460,6 +460,7 @@ function drawDetail() {
   const rel = (k, v) => { const all = SUB.filter(x => x.services).map(x => x.services[k]); if (all.length < 5 || v == null) return '';
     const sh = all.filter(x => x < v).length / all.length; return sh >= .66 ? 'more than most' : sh <= .33 ? 'fewer than most' : 'about average'; };
   el.innerHTML = `<div class="detail"><div><span class="lbl">Selected area</span><h3>${esc(s.suburb)} <em class="s">${esc(s.town)}</em></h3>
+      ${s.approx ? `<p class="note"><b>Approximate location:</b> OpenStreetMap has no ${esc(s.suburb)}, so it is placed at ${esc(s.approx)}. Its position and commute distances may be a few kilometres out.</p>` : ''}
       <div class="metrics"><div class="metric"><b>${s.fit} of ${s.n}</b><span>Within budget</span></div><div class="metric"><b>${RK(s.median)}</b><span>Median price</span></div>
         <div class="metric"><b>${RK(s.low)}</b><span>From</span></div><div class="metric"><b>${s.priced ? pct(s.share) : '–'}</b><span>Fit share</span></div></div>
       <p class="note"><b>Price movement:</b> ${s.cuts || s.rises ? [s.cuts && `${s.cuts} asking price cut${s.cuts > 1 ? 's' : ''}`, s.rises && `${s.rises} rise${s.rises > 1 ? 's' : ''}`].filter(Boolean).join(' · ') : 'no price changes seen'} on listings we have watched here. A cut can mean room to negotiate. Asking prices only, not a valuation or growth rate.</p>

@@ -21,6 +21,10 @@ from logic.location import parse_location  # noqa: E402
 LISTINGS = "data/property24_listings.csv"
 HISTORY = "data/listing_history.csv"  # every listing ever seen; preferred when present
 CACHE = "data/suburb_geocodes.csv"
+# Points a person checked on a map for suburbs OpenStreetMap does not have. Used before Nominatim.
+OVERRIDES = "data/suburb_overrides.csv"
+OVERRIDE_COLUMNS = ["suburb_key", "suburb", "lat", "lon", "source", "checked_by", "checked_on"]
+GAUTENG = dict(lat=(-27.0, -25.0), lon=(27.0, 29.2))  # generous box; a point outside it is a typo
 COLUMNS = ["suburb_key", "suburb", "town", "province", "lat", "lon", "match", "osm_type", "precision", "rule", "status",
            "geocoded_at"]
 # Rule v2 (2026-12-13): "residential" results were estates or roads named like the suburb, so only
@@ -28,6 +32,7 @@ COLUMNS = ["suburb_key", "suburb", "town", "province", "lat", "lon", "match", "o
 # Rule v3 (2026-12-13): portal towns such as Roodepoort and Randburg are not municipalities, and OSM
 # often files their suburbs under the metro ("City of Johannesburg"), so v2 rejected Fleurhof and others.
 # The address may now name the town OR the metro that contains it. v2 'ok' rows stay valid.
+# Checked points (data/suburb_overrides.csv) are stored with rule "override" and precision "checked".
 # Rule v4 (2026-12-13): 22 suburbs were still not found.
 #  - The result's own name must match the suburb (spaces and case ignored), so a fuzzy hit on the town is refused
 #    and "Wilro Park" also matches OSM's "Wilropark".
@@ -37,7 +42,7 @@ COLUMNS = ["suburb_key", "suburb", "town", "province", "lat", "lon", "match", "o
 #  - "X North/South/East/West/Central" not in OSM falls back to X, recorded as precision "parent area".
 #  - Lookup errors are recorded as status "error", not "not_found"; both are retried on the next run.
 RULE = "place-v4"
-KEEP_RULES = {"place-v2", "place-v3", "place-v4"}
+KEEP_RULES = {"place-v2", "place-v3", "place-v4", "override"}
 METRO = {
     "roodepoort": "city of johannesburg", "randburg": "city of johannesburg", "johannesburg": "city of johannesburg",
     "sandton": "city of johannesburg", "soweto": "city of johannesburg", "midrand": "city of johannesburg",
@@ -121,6 +126,30 @@ def town_centres(cache):
     return {t: (g["lat"].mean(), g["lon"].mean()) for t, g in ok.groupby(ok["town"].str.lower())}
 
 
+def overrides(path=OVERRIDES):
+    """Checked points keyed by suburb_key. A row counts only with a point inside Gauteng, a source and a checker."""
+    if not os.path.exists(path):
+        return {}
+    out = {}
+    for _, o in pd.read_csv(path, dtype=str).fillna("").iterrows():
+        if not (o["lat"] or o["lon"]):
+            continue  # still to be checked
+        try:
+            lat, lon = float(o["lat"]), float(o["lon"])
+        except ValueError:
+            print(f"{o['suburb_key']}: override ignored, lat/lon are not numbers")
+            continue
+        if not (GAUTENG["lat"][0] <= lat <= GAUTENG["lat"][1] and GAUTENG["lon"][0] <= lon <= GAUTENG["lon"][1]):
+            print(f"{o['suburb_key']}: override ignored, {lat}, {lon} is outside Gauteng (lat and lon swapped?)")
+            continue
+        if not (o["source"].strip() and o["checked_by"].strip()):
+            print(f"{o['suburb_key']}: override ignored, it needs a source and who checked it")
+            continue
+        out[o["suburb_key"]] = dict(lat=round(lat, 6), lon=round(lon, 6),
+                                    match=f"checked by {o['checked_by'].strip()}: {o['source'].strip()}")
+    return out
+
+
 def main(geocode=None):
     listings = pd.read_csv(HISTORY if os.path.exists(HISTORY) else LISTINGS)
     locs = [parse_location(u) for u in listings["URL"]]
@@ -130,8 +159,17 @@ def main(geocode=None):
         if col not in cache:
             cache[col] = ""
     cache = cache[cache["rule"].isin(KEEP_RULES)]  # rows made under an older rule are redone
-    todo = wanted[~wanted["suburb_key"].isin(cache.loc[cache["status"] == "ok", "suburb_key"])]
-    print(f"{len(wanted)} suburbs in listings, {len(todo)} to geocode")
+    checked = overrides()
+    cache = cache[~((cache["rule"] == "override") & ~cache["suburb_key"].isin(checked))]  # override removed: look up again
+    done = set(cache.loc[cache["status"] == "ok", "suburb_key"])
+    rows = [dict(suburb_key=r.suburb_key, suburb=r.suburb, town=r.town, province=r.province, osm_type="",
+                 precision="checked", rule="override", status="ok", **checked[r.suburb_key],
+                 geocoded_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+            for r in wanted.itertuples() if r.suburb_key in checked]
+    for x in rows:
+        print(f"{x['suburb_key']}: ok (checked point) {x['match']}")
+    todo = wanted[~wanted["suburb_key"].isin(done | set(checked))]
+    print(f"{len(wanted)} suburbs in listings, {len(rows)} from checked points, {len(todo)} to geocode")
 
     if geocode is None:
         from geopy.extra.rate_limiter import RateLimiter
@@ -141,7 +179,6 @@ def main(geocode=None):
             min_delay_seconds=1.1, max_retries=2, swallow_exceptions=False,
         )
     centres = town_centres(cache)
-    rows = []
     for _, r in todo.iterrows():
         try:
             hit, precision, note = locate(r, geocode, centres.get(r.town.lower()))

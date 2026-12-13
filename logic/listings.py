@@ -11,6 +11,7 @@ from logic.location import parse_location
 LISTINGS_FILE = "data/property24_listings.csv"
 HISTORY_FILE = "data/listing_history.csv"
 GEOCODES_FILE = "data/suburb_geocodes.csv"
+APPROX = "parent area"  # geocode precision for suburbs placed on the area they belong to
 
 
 def load(listings_file=LISTINGS_FILE, geocodes_file=GEOCODES_FILE, history_file=HISTORY_FILE, now=None):
@@ -31,10 +32,18 @@ def load(listings_file=LISTINGS_FILE, geocodes_file=GEOCODES_FILE, history_file=
     df = df.drop_duplicates("listing_id").reset_index(drop=True)
     if os.path.exists(geocodes_file):
         geo = pd.read_csv(geocodes_file)
-        geo = geo.loc[geo["status"] == "ok", ["suburb_key", "lat", "lon"]]
-        df = df.merge(geo, on="suburb_key", how="left")
+        geo = geo.loc[geo["status"] == "ok"].copy()
+        for col in ("precision", "match"):
+            if col not in geo:
+                geo[col] = ""
+        # "parent area": OSM lacks the suburb, so it stands on the area it belongs to (e.g. Krugersdorp North on Krugersdorp)
+        approx = geo["precision"].eq(APPROX)
+        geo["placed_at"] = geo["match"].fillna("").str.split(",").str[0].where(approx, "")
+        df = df.merge(geo[["suburb_key", "lat", "lon", "placed_at"]], on="suburb_key", how="left")
+        df["placed_at"] = df["placed_at"].fillna("")
     else:
         df["lat"] = df["lon"] = float("nan")
+        df["placed_at"] = ""
     if "Scraped_At" not in df:
         df["Scraped_At"] = None
     for col, default in (("Price_Reduced", "No"), ("Listing_Status", "available")):
@@ -54,10 +63,12 @@ def with_affordability(df, buyer):
 def suburbs(df, buyer):
     """One row per suburb: counts, median and lowest price, and how many listings fit the buyer."""
     ceiling = max_price(buyer)
+    if "placed_at" not in df:
+        df = df.assign(placed_at="")
     g = df.groupby("suburb_key", dropna=True)
     out = g.agg(
         suburb=("suburb", "first"), town=("town", "first"), province=("province", "first"),
-        lat=("lat", "first"), lon=("lon", "first"),
+        lat=("lat", "first"), lon=("lon", "first"), placed_at=("placed_at", "first"),
         listings=("listing_id", "count"), priced=("price", "count"),
         median_price=("price", "median"), lowest_price=("price", "min"),
     ).reset_index()
@@ -69,3 +80,12 @@ def suburbs(df, buyer):
     for move, col in (("cut", "price_cuts"), ("rise", "price_rises")):
         out[col] = out["suburb_key"].map(df[moves == move].groupby("suburb_key")["listing_id"].count()).fillna(0).astype(int)
     return out.sort_values(["within_budget", "listings"], ascending=False).reset_index(drop=True)
+
+
+def location_note(row):
+    """Plain words for a suburb placed approximately, else ''."""
+    placed = row.get("placed_at", "") if hasattr(row, "get") else ""
+    if not isinstance(placed, str) or not placed:
+        return ""
+    return (f"Approximate location: OpenStreetMap has no {row['suburb']}, so it is placed at {placed}. "
+            "Its position and commute distances may be a few kilometres out.")

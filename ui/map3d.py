@@ -48,6 +48,8 @@ def deck(suburbs, selected=None, radius_km=5, stations=None, hub=None):
     pts["median_label"] = pts["median_price"].map(_r0)
     pts["lowest_label"] = pts["lowest_price"].map(_r0)
     pts["moves_label"] = [moves_text(r) for _, r in pts.iterrows()]
+    pts["approx_label"] = [f" · approximate, placed at {p}" if isinstance(p, str) and p else ""
+                           for p in pts.get("placed_at", pd.Series("", index=pts.index))]
 
     layers = []
     cuts = pts[pts.get("price_cuts", pd.Series(0, index=pts.index)) > 0]
@@ -104,7 +106,7 @@ def deck(suburbs, selected=None, radius_km=5, stations=None, hub=None):
     return pdk.Deck(
         layers=layers, initial_view_state=view,
         map_provider="carto", map_style=pdk.map_styles.CARTO_ROAD,
-        tooltip={"html": "<b>{suburb}</b>, {town}<br/>{listings} listings · {within_budget} within budget"
+        tooltip={"html": "<b>{suburb}</b>, {town}{approx_label}<br/>{listings} listings · {within_budget} within budget"
                          "<br/>Median {median_label} · from {lowest_label}<br/><i>{moves_label}</i>",
                  "style": {"background": "#2a2e27", "color": "#F7F8F2", "fontFamily": "Poppins, sans-serif",
                            "fontSize": "12px", "borderRadius": "12px", "padding": "10px 12px"}},

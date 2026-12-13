@@ -93,3 +93,62 @@ def test_lookup_error_is_recorded_as_error_and_retried(tmp_path, monkeypatch):
                                            ("Ruimsig", ["Ruimsig"]), ("Allens Nek Ah", ["Allens Nek"])])
 def test_variants(name, expected):
     assert gs.variants(name) == expected
+
+
+def _setup(tmp_path, monkeypatch, overrides):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "data").mkdir()
+    url = "https://www.property24.com/for-sale/{}/roodepoort/gauteng/1/{}"
+    pd.DataFrame({"URL": [url.format("ruimsig", 1)]}).to_csv("data/listing_history.csv", index=False)
+    pd.DataFrame(overrides, columns=gs.OVERRIDE_COLUMNS).to_csv(gs.OVERRIDES, index=False)
+
+
+def test_checked_point_is_used_without_asking_nominatim(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch, [["ruimsig|roodepoort|gauteng", "Ruimsig", "-26.08", "27.87", "Google Maps", "Kamo", "2026-12-13"]])
+    g = fake({})
+    gs.main(geocode=g)
+    out = pd.read_csv("data/suburb_geocodes.csv").set_index("suburb_key").loc["ruimsig|roodepoort|gauteng"]
+    assert (out["status"], out["precision"], out["lat"]) == ("ok", "checked", -26.08)
+    assert "Kamo" in out["match"] and g.calls == []
+
+
+@pytest.mark.parametrize("lat,lon,source,who", [("27.87", "-26.08", "Google Maps", "Kamo"),   # swapped
+                                                 ("-26.08", "27.87", "", "Kamo"),             # no source
+                                                 ("-26.08", "27.87", "Google Maps", ""),      # nobody checked
+                                                 ("abc", "27.87", "Google Maps", "Kamo")])
+def test_bad_checked_point_is_ignored(tmp_path, monkeypatch, lat, lon, source, who):
+    _setup(tmp_path, monkeypatch, [["ruimsig|roodepoort|gauteng", "Ruimsig", lat, lon, source, who, ""]])
+    gs.main(geocode=fake({}))
+    out = pd.read_csv("data/suburb_geocodes.csv").set_index("suburb_key").loc["ruimsig|roodepoort|gauteng"]
+    assert out["status"] == "not_found"
+
+
+def test_removed_checked_point_is_looked_up_again(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch, [["ruimsig|roodepoort|gauteng", "Ruimsig", "-26.08", "27.87", "Google Maps", "Kamo", ""]])
+    gs.main(geocode=fake({}))
+    pd.DataFrame(columns=gs.OVERRIDE_COLUMNS).to_csv(gs.OVERRIDES, index=False)
+    g = fake({})
+    gs.main(geocode=g)
+    assert g.calls and pd.read_csv("data/suburb_geocodes.csv")["status"].tolist() == ["not_found"]
+
+
+def test_unfilled_rows_change_nothing(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch, [["ruimsig|roodepoort|gauteng", "Ruimsig", "", "", "", "", ""]])
+    assert gs.overrides() == {}
+
+
+def test_parent_area_suburb_is_labelled_approximate(tmp_path):
+    from logic.listings import load, location_note, suburbs
+    from logic.affordability import Buyer
+    url = "https://www.property24.com/for-sale/{}/krugersdorp/gauteng/1/{}"
+    pd.DataFrame({"URL": [url.format("krugersdorp-north", 1), url.format("breaunanda", 2)], "Title": ["a", "b"],
+                  "Price": [600000, 650000], "Bedrooms": [2, 2], "Suburb": ["x", "y"]}).to_csv(tmp_path / "l.csv", index=False)
+    pd.DataFrame([dict(suburb_key="krugersdorp-north|krugersdorp|gauteng", lat=-26.09, lon=27.77, status="ok",
+                       precision="parent area", match="Krugersdorp, Mogale City, Gauteng"),
+                  dict(suburb_key="breaunanda|krugersdorp|gauteng", lat=-26.11, lon=27.84, status="ok",
+                       precision="suburb", match="Breaunanda, Mogale City")]).to_csv(tmp_path / "g.csv", index=False)
+    df = load(listings_file=tmp_path / "l.csv", geocodes_file=tmp_path / "g.csv", history_file=tmp_path / "none.csv")
+    areas = suburbs(df, Buyer(gross_income=40000, deposit=50000)).set_index("suburb_key")
+    north = areas.loc["krugersdorp-north|krugersdorp|gauteng"]
+    assert north["placed_at"] == "Krugersdorp" and "placed at Krugersdorp" in location_note(north)
+    assert location_note(areas.loc["breaunanda|krugersdorp|gauteng"]) == ""

@@ -36,13 +36,16 @@ def main():
     ) for i, (_, r) in enumerate(df.iterrows())]
 
     sub = df.groupby("suburb_key").agg(suburb=("suburb", "first"), town=("town", "first"),
-                                        lat=("lat", "first"), lon=("lon", "first")).reset_index()
+                                        lat=("lat", "first"), lon=("lon", "first"),
+                                        placed_at=("placed_at", "first")).reset_index()
     if os.path.exists(AREA_FILE):
         prof = pd.read_csv(AREA_FILE)
         sub = sub.merge(prof, on="suburb_key", how="left")
     suburbs = []
     for _, r in sub.iterrows():
         s = dict(key=r["suburb_key"], suburb=r["suburb"], town=r["town"], lat=_f(r["lat"], 5), lon=_f(r["lon"], 5))
+        if r["placed_at"] and pd.notna(r["lat"]):
+            s["approx"] = r["placed_at"]  # OSM lacks the suburb; it stands on the area it belongs to
         if "gautrain_km" in r and pd.notna(r.get("gautrain_km")):
             s["gautrain"] = dict(name=r["nearest_gautrain"], km=_f(r["gautrain_km"], 1))
             s["hubs"] = {h: _f(r.get(f"km_{h}"), 1) for h in HUBS}

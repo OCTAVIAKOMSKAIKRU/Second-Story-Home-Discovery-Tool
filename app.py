@@ -14,7 +14,7 @@ from logic import area as AR
 from logic.affordability import Buyer, first_home_finance_band, max_price
 from logic.availability import RECENT_DAYS, shown_by_default
 from logic.geo import neighbours
-from logic.listings import GEOCODES_FILE, HISTORY_FILE, LISTINGS_FILE, load, suburbs, with_affordability
+from logic.listings import GEOCODES_FILE, HISTORY_FILE, LISTINGS_FILE, load, location_note, suburbs, with_affordability
 from ui import map3d
 from ui.components import budget, cards, seen_label
 from ui.theme import apply_theme, brand_header, empty, journey, note, section, sidebar_logo, status_strip
@@ -328,8 +328,11 @@ with t_discover:
                     + (f'<span><i class="arc"></i>Your commute to {html.escape(hub)}</span>' if hub and sel else "")
                     + "</div>", unsafe_allow_html=True)
         unplaced = int(areas["lat"].isna().sum())
+        approx = int((areas["lat"].notna() & areas["placed_at"].astype(bool)).sum()) if "placed_at" in areas else 0
         note("Map data © OpenStreetMap contributors (ODbL), basemap © CARTO. "
              "Columns stand on suburb centres from OpenStreetMap, not exact addresses."
+             + (f" {approx} suburb{'s are' if approx != 1 else ' is'} placed approximately, on the area "
+                f"{'they belong' if approx != 1 else 'it belongs'} to." if approx else "")
              + (f" {unplaced} suburb{'s' if unplaced != 1 else ''} could not be placed and appear in Compare only." if unplaced else ""))
 
         if sel:
@@ -338,6 +341,8 @@ with t_discover:
                 note(f"{row['suburb']} could not be placed on the map yet, so the map shows every placed suburb instead.")
             st.markdown(f'<div class="ss-band"><span class="ss-lbl">Selected area</span><h3>{row["suburb"]} '
                         f'<em class="ss">{row["town"]}</em></h3></div>', unsafe_allow_html=True)
+            if location_note(row):
+                note(html.escape(location_note(row)))
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Within budget", f"{int(row['within_budget'])} of {int(row['listings'])}")
             m2.metric("Median price", rk(row["median_price"]))
