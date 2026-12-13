@@ -115,7 +115,7 @@ def test_counts_stop_when_the_time_budget_is_spent(monkeypatch, tmp_path):
     pd.DataFrame([dict(suburb_key=f"s{i}", lat=-26.1 - i / 100, lon=28.0, status="ok") for i in range(4)]).to_csv(
         tmp_path / "data" / "suburb_geocodes.csv", index=False)
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(ap, "stations", lambda: pd.DataFrame([dict(name="Sandton", lat=-26.1076, lon=28.0567)]))
+    monkeypatch.setattr(ap, "stations", lambda **k: pd.DataFrame([dict(name="Sandton", lat=-26.1076, lon=28.0567)]))
     calls = []
     monkeypatch.setattr(ap, "counts", lambda lat, lon: calls.append(1) or {k: 1 for k in ap.GROUPS})
     clock = iter(range(0, 10_000, 600))  # each check is 10 minutes later
@@ -139,3 +139,56 @@ def test_a_trickling_answer_is_cut_off_at_the_deadline(monkeypatch):
     with pytest.raises(ap.OverpassError, match="Timeout"):
         ap.overpass("q", rounds=1, sleep=lambda s: None)
     assert not ap._blocked  # slow, not blocked: tried again next time
+
+
+def _network(n, source="overpass"):
+    return [dict(name=f"S{i}", lat=-26.0 - i / 50, lon=28.0, osm_id=f"node/{i}", source=source) for i in range(n)]
+
+
+def test_a_partial_station_set_is_never_used(monkeypatch, tmp_path):
+    """13 Dec 2026: Nominatim found only Pretoria and every suburb was measured to it. Refuse that."""
+    monkeypatch.chdir(tmp_path); (tmp_path / "data").mkdir()
+    full = len(ap.GAUTRAIN)
+
+    def down():
+        raise ap.OverpassError("busy")
+    # No saved file, Overpass down, Nominatim finds one station: nothing usable.
+    assert ap.stations(fetch_overpass=down, fetch_nominatim=lambda: _network(1, "nominatim")).empty
+    # A saved full network wins over a partial lookup, even when asked to refresh.
+    pd.DataFrame(_network(full)).to_csv(ap.STATIONS_OUT, index=False)
+    got = ap.stations(refresh=True, fetch_overpass=down, fetch_nominatim=lambda: _network(1, "nominatim"))
+    assert len(got) == full
+
+
+def test_a_saved_full_network_is_used_without_querying(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path); (tmp_path / "data").mkdir()
+    pd.DataFrame(_network(len(ap.GAUTRAIN))).to_csv(ap.STATIONS_OUT, index=False)
+
+    def must_not_run():
+        raise AssertionError("queried Overpass although a full saved network exists")
+    assert len(ap.stations(fetch_overpass=must_not_run, fetch_nominatim=must_not_run)) == len(ap.GAUTRAIN)
+
+
+def test_an_interrupted_run_keeps_finished_suburbs(monkeypatch, tmp_path):
+    """Ctrl+C used to lose the whole run because the file was written only at the end."""
+    (tmp_path / "data").mkdir()
+    pd.DataFrame([dict(suburb_key=f"s{i}", lat=-26.1 - i / 100, lon=28.0, status="ok") for i in range(4)]).to_csv(
+        tmp_path / "data" / "suburb_geocodes.csv", index=False)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(ap, "stations", lambda **k: pd.DataFrame([dict(name="Sandton", lat=-26.1076, lon=28.0567)]))
+    calls = []
+
+    def counts(lat, lon):
+        calls.append(1)
+        if len(calls) == 3:
+            raise KeyboardInterrupt
+        return {k: 1 for k in ap.GROUPS}
+    monkeypatch.setattr(ap, "counts", counts)
+    with pytest.raises(KeyboardInterrupt):
+        ap.main()
+    saved = pd.read_csv("data/area_profile.csv")
+    assert sorted(saved["suburb_key"]) == ["s0", "s1"] and ap.complete(saved).all()
+    # The next run resumes: only the two unfinished suburbs are counted.
+    calls.clear(); calls.extend([0, 0, 0])  # past the interrupt
+    assert ap.main() == 0 and len(calls) == 5
+    assert len(pd.read_csv("data/area_profile.csv")) == 4

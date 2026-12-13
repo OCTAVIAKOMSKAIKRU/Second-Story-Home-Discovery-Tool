@@ -193,24 +193,41 @@ def stations_from_nominatim(get=None, sleep=None):
     return rows
 
 
-def stations():
-    """Gautrain stations from Overpass, else Nominatim, else the last saved file. Empty if all fail."""
-    try:
-        rows = stations_from_overpass()  # one pass: Nominatim is the quicker fallback
-    except OverpassError as exc:
-        print(f"stations: overpass unavailable ({exc}); trying Nominatim")
-        rows = []
-    if not rows:
-        rows = stations_from_nominatim()
+def _one_per_station(rows):
+    """A route's stops repeat per platform: one point per station name."""
     df = pd.DataFrame(rows, columns=["name", "lat", "lon", "osm_id", "source"])
-    if df.empty and os.path.exists(STATIONS_OUT):
-        print("stations: using the saved", STATIONS_OUT)
-        return pd.read_csv(STATIONS_OUT)
-    # A route's stops repeat per platform: one point per station name.
-    df = df[df["name"] != ""].groupby("name", as_index=False).agg(
+    return df[df["name"] != ""].groupby("name", as_index=False).agg(
         lat=("lat", "mean"), lon=("lon", "mean"), osm_id=("osm_id", "first"), source=("source", "first"))
-    print(f"{len(df)} Gautrain stations:", ", ".join(sorted(df["name"])) or "none")
-    return df
+
+
+def stations(refresh=False, fetch_overpass=None, fetch_nominatim=None):
+    """The Gautrain stations, never a partial set.
+
+    The saved file is used while it holds the whole network (stations rarely move, and every run that
+    re-queries them adds load to busy servers); refresh=True asks Overpass again. A lookup that finds fewer
+    stations than the network has is rejected: measuring every suburb to the one station that was found
+    gives wrong 'nearest station' distances (seen on 13 Dec 2026: Nominatim found only Pretoria).
+    """
+    fetch_overpass = fetch_overpass or stations_from_overpass
+    fetch_nominatim = fetch_nominatim or stations_from_nominatim
+    saved = pd.read_csv(STATIONS_OUT) if os.path.exists(STATIONS_OUT) else pd.DataFrame()
+    if not refresh and len(saved) >= len(GAUTRAIN):
+        print(f"{len(saved)} Gautrain stations from {STATIONS_OUT} (use --refresh-stations to query again)")
+        return saved
+    for source, fetch in (("overpass", fetch_overpass), ("nominatim", fetch_nominatim)):
+        try:
+            df = _one_per_station(fetch())
+        except OverpassError as exc:
+            print(f"stations: {source} unavailable ({exc})")
+            continue
+        if len(df) >= len(GAUTRAIN):
+            print(f"{len(df)} Gautrain stations from {source}:", ", ".join(sorted(df["name"])))
+            return df
+        print(f"stations: {source} found only {len(df)} of {len(GAUTRAIN)}; not used")
+    if len(saved) >= len(GAUTRAIN):
+        print(f"stations: using the saved {STATIONS_OUT}")
+        return saved
+    return pd.DataFrame(columns=["name", "lat", "lon", "osm_id", "source"])
 
 
 def counts(lat, lon):
@@ -247,12 +264,22 @@ def complete(df):
     return df[list(GROUPS)].notna().all(axis=1) if all(k in df for k in GROUPS) else pd.Series(False, index=df.index)
 
 
-def main():
+def _save(ok, rows):
+    """Write cached rows plus this run's rows (atomic), so an interrupted run keeps what it has done."""
+    out = pd.concat([ok[~ok["suburb_key"].isin([r["suburb_key"] for r in rows])], pd.DataFrame(rows)], ignore_index=True)
+    tmp = OUT + ".tmp"
+    out.sort_values("suburb_key").to_csv(tmp, index=False)
+    os.replace(tmp, OUT)
+    return out
+
+
+def main(argv=()):
     geo = pd.read_csv(GEOCODES)
     geo = geo[geo["status"] == "ok"]
-    st_df = stations()
+    st_df = stations(refresh="--refresh-stations" in argv)
     if st_df.empty:
-        print("no Gautrain stations from Overpass, Nominatim or a saved file; leaving files unchanged")
+        print(f"no complete set of {len(GAUTRAIN)} Gautrain stations from Overpass, Nominatim or a saved file; "
+              "leaving files unchanged")
         return 1
     st_df.to_csv(STATIONS_OUT, index=False)
     hubs = {label: st_df[st_df["name"].str.lower().str.contains(key)] for label, key in HUBS.items()}
@@ -278,16 +305,14 @@ def main():
             print(f"service counts failed for {failures} suburbs in a row; saving distances only for the rest")
             counts_fn = None
         rows.append(row)
+        _save(ok, rows)  # after every suburb: Ctrl+C or a crash loses at most the suburb in progress
         print(f"{g.suburb_key}: {row['nearest_gautrain']} {row['gautrain_km']} km | "
               + (" ".join(f"{k}={row[k]}" for k in GROUPS) if got else "services pending"))
 
-    out = pd.concat([ok[~ok["suburb_key"].isin([r["suburb_key"] for r in rows])], pd.DataFrame(rows)], ignore_index=True)
-    tmp = OUT + ".tmp"
-    out.sort_values("suburb_key").to_csv(tmp, index=False)
-    os.replace(tmp, OUT)
+    out = _save(ok, rows)
     print(f"saved {OUT}: {len(out)} suburbs, {int(complete(out).sum())} with service counts")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
