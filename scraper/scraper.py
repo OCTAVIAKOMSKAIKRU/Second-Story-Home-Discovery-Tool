@@ -168,7 +168,7 @@ class Property24Scraper:
             rec = PageRecord(page, r.outcome, r.status, r.attempts, round(r.waited_s, 1), note=r.note)
             records.append(rec)
             if r.outcome == DISALLOWED:
-                stop = f"robots.txt: {r.note}"
+                stop = f"robots.txt disallows the search ({r.note})"
                 continue
             if r.outcome in (REFUSED, ERROR):
                 in_a_row += 1

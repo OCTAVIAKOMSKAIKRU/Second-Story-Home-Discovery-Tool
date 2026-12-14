@@ -110,6 +110,23 @@ def test_robots_rules(robots, allowed):
     assert sum(1 for u, _ in site.calls if u.endswith("robots.txt")) == 1, "robots.txt is read once per site"
 
 
+def test_robots_names_the_rule_and_lists_disallowed_paths():
+    from scraper.fetch import blocking_rule, disallowed_paths, robots_rules
+    text = ("User-agent: OtherBot\nDisallow: /\n\n"
+            "User-agent: *\nDisallow: /for-sale/advanced-search\nDisallow: /*?print=\nDisallow: /account$\n"
+            "Allow: /for-sale/advanced-search/help\nCrawl-delay: 10\n")
+    rules = robots_rules(text, USER_AGENT)
+    assert disallowed_paths(rules) == ["/for-sale/advanced-search", "/*?print=", "/account$"]
+    assert blocking_rule(rules, SEARCH) == "Disallow: /for-sale/advanced-search"
+    assert blocking_rule(rules, SITE + "/for-sale/johannesburg/gauteng/100") == ""
+    assert blocking_rule(rules, SITE + "/for-sale/advanced-search/help") == "", "longer Allow wins"
+    assert blocking_rule(rules, SITE + "/x?print=1") == "Disallow: /*?print="
+    assert blocking_rule(rules, SITE + "/account") == "Disallow: /account$"
+    assert blocking_rule(rules, SITE + "/accounts") == ""
+    own = robots_rules("User-agent: SecondStoryHomeDiscovery\nDisallow: /private\n\nUser-agent: *\nDisallow: /\n", USER_AGENT)
+    assert disallowed_paths(own) == ["/private"], "a group naming our bot replaces the * group"
+
+
 def test_requests_identify_the_bot_honestly():
     site = FakeSite()
     f, _ = fetcher(site)
@@ -214,6 +231,7 @@ def test_robots_disallow_stops_the_whole_run():
     df, run, _ = scrape(site, [1, 2, 3])
     assert df.empty and [p.outcome for p in run.pages] == [DISALLOWED, NOT_ATTEMPTED, NOT_ATTEMPTED]
     assert run.stop_reason.startswith("robots.txt") and run.imbalances() == []
+    assert "Disallow: /for-sale/" in run.pages[0].note, "the refusal names the rule that applied"
     assert [u for u, _ in site.calls] == [SITE + "/robots.txt"], "no search page requested"
 
 

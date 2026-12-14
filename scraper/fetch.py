@@ -13,6 +13,7 @@ import email.utils
 import logging
 import os
 import random
+import re
 import time
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -116,6 +117,58 @@ def retry_after_seconds(value, now):
     return max(0.0, (when - now).total_seconds())
 
 
+def robots_rules(text, useragent):
+    """(allow, path) rules from the robots.txt group(s) that apply to `useragent`, per RFC 9309 section 2.2.1:
+    the group naming our product token (case-insensitive), else the "*" group.
+
+    Used only to *explain* a decision (which rule, which paths); the decision itself is urllib.robotparser's
+    can_fetch. Written out rather than read from RobotFileParser's internals, which differ between Python 3.11
+    and 3.13 (found 14 Dec 2026)."""
+    token = useragent.split("/")[0].strip().lower()
+    groups, cur, reading_agents = [], None, False
+    for raw in (text or "").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if ":" not in line:
+            continue
+        key, value = (x.strip() for x in line.split(":", 1))
+        key = key.lower()
+        if key == "user-agent":
+            if not reading_agents:
+                cur = {"agents": [], "rules": []}
+                groups.append(cur)
+                reading_agents = True
+            cur["agents"].append(value.lower())
+        else:
+            reading_agents = False
+            if key in ("allow", "disallow") and cur is not None and value:
+                cur["rules"].append((key == "allow", value))
+    mine = [g for g in groups if token in g["agents"]] or [g for g in groups if "*" in g["agents"]]
+    return [r for g in mine for r in g["rules"]]
+
+
+def _pattern(path):
+    """A robots path as a regex: '*' matches anything, a trailing '$' anchors the end (RFC 9309 2.2.3)."""
+    anchored = path.endswith("$")
+    body = re.escape(path[:-1] if anchored else path).replace(r"\*", ".*")
+    return re.compile(body + ("$" if anchored else ""))
+
+
+def blocking_rule(rules, url):
+    """The rule that disallows `url` under RFC 9309's longest-match rule (allow wins a tie), e.g.
+    "Disallow: /for-sale/advanced-search", or "" when the URL is allowed."""
+    parts = urlsplit(url)
+    target = (parts.path or "/") + ("?" + parts.query if parts.query else "")
+    matches = [(len(path), allow, path) for allow, path in rules if _pattern(path).match(target)]
+    if not matches:
+        return ""
+    _, allow, path = max(matches, key=lambda m: (m[0], m[1]))
+    return "" if allow else f"Disallow: {path}"
+
+
+def disallowed_paths(rules):
+    return [path for allow, path in rules if not allow]
+
+
 class PoliteFetcher:
     def __init__(self, config=None, session=None, sleep=time.sleep, clock=time.monotonic,
                  now=lambda: datetime.now(timezone.utc), uniform=random.uniform):
@@ -156,7 +209,7 @@ class PoliteFetcher:
         origin = f"{parts.scheme}://{parts.netloc}"
         if origin in self._robots:
             return self._robots[origin]
-        rp = robotparser.RobotFileParser()
+        rp, rules = robotparser.RobotFileParser(), []
         try:
             resp = self.session.get(origin + "/robots.txt", headers=self.headers, timeout=self.config.timeout_s)
             self.requests += 1
@@ -167,7 +220,9 @@ class PoliteFetcher:
             log.warning("robots.txt for %s unreachable: %s", origin, exc)
         if status == 200:
             rp.parse(resp.text.splitlines())
+            rules = robots_rules(resp.text, USER_AGENT)
             note = "robots.txt read"
+            log.info("%s/robots.txt disallows for this bot: %s", origin, disallowed_paths(rules) or "nothing")
         elif status is not None and 400 <= status < 500:
             rp.allow_all = True           # RFC 9309 2.3.1.3: "unavailable" -> no restrictions
             note = f"robots.txt HTTP {status}: no restrictions"
@@ -175,14 +230,18 @@ class PoliteFetcher:
             rp.disallow_all = True        # RFC 9309 2.3.1.4: "unreachable" (5xx/network) -> assume full disallow
             note = f"robots.txt unreachable ({status or 'network error'}): treated as disallow-all"
         log.info("%s: %s", origin, note)
-        self._robots[origin] = (rp, note)
+        self._robots[origin] = (rp, note, rules)
         return self._robots[origin]
 
     def allowed(self, url):
         if not self.config.respect_robots:
             return True, "robots.txt not checked (SCRAPE_RESPECT_ROBOTS=0)"
-        rp, note = self._robots_for(url)
-        return rp.can_fetch(USER_AGENT, url), note
+        rp, note, rules = self._robots_for(url)
+        ok = rp.can_fetch(USER_AGENT, url)
+        if not ok:
+            rule = blocking_rule(rules, url)
+            note = f"{note}; {rule or 'disallowed'} applies to this URL"
+        return ok, note
 
     # --- one page ---------------------------------------------------------------------------------------
     def get(self, url):
