@@ -27,7 +27,7 @@ jobs:
           python-version: '3.12'
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Run Scraper (polite pacing, rotated pages; SCRAPE_* settings in scraper/fetch.py)
+      - name: Run Scraper (polite pacing, robots-allowed area pages; SCRAPE_* settings in scraper/fetch.py)
         id: scrape
         continue-on-error: true   # a rejected run still commits its ledger record below; a later step fails the job
         timeout-minutes: 25       # backstop; the scraper starts no new page after SCRAPE_BUDGET_S (15 min)

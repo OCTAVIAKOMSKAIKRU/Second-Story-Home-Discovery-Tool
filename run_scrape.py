@@ -3,15 +3,22 @@
 This script always scrapes, validates the result, and replaces the CSV only when the new snapshot passes
 every gate. A failed gate exits non-zero so the workflow goes red instead of silently committing bad data.
 
-Fetching is polite and configurable through SCRAPE_* environment variables (scraper/fetch.py), pages are
-rotated daily so partial runs still cover every page within a few days, and every run appends a balanced
-ledger record to data/scrape_runs.jsonl (scraper/ledger.py), whether it saved data or not.
-  SCRAPE_PAGES       pages in the search to cycle through (default 5)
-  SCRAPE_START_PAGE  start on this page instead of today's rotation (e.g. to re-run page 3 by hand)
+Source: Property24 area pages (/for-sale/<suburb>/<town>/gauteng/<id>) listed in config/p24_areas.csv, each
+with the R300k-R700k price filter. robots.txt allows these; it disallows the advanced search used before
+(checked 2026-12-14: "Disallow: /for-sale/advanced-search"). We ask only where the site says we may.
+
+Fetching is polite and configurable through SCRAPE_* environment variables (scraper/fetch.py). Each night asks
+for the next SCRAPE_PAGES areas in the list, so the whole list is covered every ceil(areas / SCRAPE_PAGES)
+days, and every run appends a balanced ledger record to data/scrape_runs.jsonl (scraper/ledger.py), whether
+it saved data or not.
+  SCRAPE_PAGES       area pages to ask for per run (default 10: 59 areas are covered every 6 days, inside
+                     the 7-day "seen recently" window)
+  SCRAPE_START_PAGE  start at this area (1-based row of config/p24_areas.csv) instead of today's rotation
 """
 import logging
 import os
 import sys
+import csv
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -20,16 +27,15 @@ from logic.availability import history_from_legacy, listing_key, upsert_history
 from logic.validation import validate
 from scraper import ledger as L
 from scraper.fetch import FetchConfig, PoliteFetcher
-from scraper.scraper import Property24Scraper, rotated_pages
+from scraper.scraper import Property24Scraper
 
 DATA_FILE = "data/property24_listings.csv"
 HISTORY_FILE = "data/listing_history.csv"   # every listing ever seen, with first_seen / last_seen
 PRICE_BAND = (300_000, 700_000)   # the search filter; validation checks every price falls inside it
-BASE_URL = (
-    "https://www.property24.com/for-sale/advanced-search/results"
-    f"?sp=cid%3d767%2c3%2c7%2c8%2c5%26pf%3d{PRICE_BAND[0]}%26pt%3d{PRICE_BAND[1]}"
-    "&PropertyCategory=House%2cApartmentOrFlat"
-)
+SITE = "https://www.property24.com"
+AREAS_FILE = "config/p24_areas.csv"   # area pages robots.txt allows; edit to add or drop areas
+PRICE_FILTER = f"sp=pf%3d{PRICE_BAND[0]}%26pt%3d{PRICE_BAND[1]}"
+DEFAULT_PAGES_PER_RUN = 10
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("scrape")
 
@@ -61,25 +67,42 @@ def update_history(snapshot, seen_at, history=None):
     return new, updated
 
 
-def plan_pages(env=None, today=None):
+def load_areas(path=AREAS_FILE):
+    """Area page URLs, in file order, each with the price filter. Fails loudly on a malformed list."""
+    with open(path, newline="") as f:
+        paths = [row["area_path"].strip() for row in csv.DictReader(f)]
+    bad = [p for p in paths if not p.startswith("/for-sale/") or "?" in p or "advanced-search" in p]
+    if not paths or bad or len(set(paths)) != len(paths):
+        raise ValueError(f"{path}: needs unique /for-sale/... area paths without a query; bad: {bad[:3]}")
+    return [f"{SITE}{p}?{PRICE_FILTER}" for p in paths]
+
+
+def plan_pages(n_areas, env=None, today=None):
+    """Which areas (1-based) to ask for today: the next block of SCRAPE_PAGES in the list.
+
+    Day d starts at area (d * k) mod n, so consecutive nights tile the list and every area is asked for
+    once every ceil(n / k) days, never k nights in a row and then not for weeks."""
     env = os.environ if env is None else env
-    n = int(env.get("SCRAPE_PAGES") or 5)
+    k = int(env.get("SCRAPE_PAGES") or DEFAULT_PAGES_PER_RUN)
     start = int(env["SCRAPE_START_PAGE"]) if env.get("SCRAPE_START_PAGE") else None
-    if n < 1 or (start is not None and not 1 <= start <= n):
-        raise ValueError(f"SCRAPE_PAGES must be >= 1 and SCRAPE_START_PAGE within 1..{n}")
+    if k < 1 or n_areas < 1 or (start is not None and not 1 <= start <= n_areas):
+        raise ValueError(f"SCRAPE_PAGES must be >= 1 and SCRAPE_START_PAGE within 1..{n_areas}")
     today = today or datetime.now(timezone.utc).date()
-    return rotated_pages(n, today.toordinal(), start)
+    first = start - 1 if start else (today.toordinal() * k) % n_areas
+    return [(first + i) % n_areas + 1 for i in range(min(k, n_areas))]
 
 
-def main(fetcher=None, env=None, ledger_path=None):
+def main(fetcher=None, env=None, ledger_path=None, areas_path=None):
     ledger_path = ledger_path or L.LEDGER_FILE
     fetcher = fetcher or PoliteFetcher(FetchConfig.from_env(env))
-    pages = plan_pages(env)
-    run = L.RunLedger.start("property24", BASE_URL, fetcher.config.as_dict())
-    log.info("run %s: pages %s, %.0f-%.0f s apart", run.run_id, pages, fetcher.config.delay_min_s, fetcher.config.delay_max_s)
+    areas = load_areas(areas_path or AREAS_FILE)
+    pages = plan_pages(len(areas), env)
+    run = L.RunLedger.start("property24", f"{SITE} area pages ({AREAS_FILE}, {len(areas)} areas, {PRICE_FILTER})",
+                            fetcher.config.as_dict())
+    log.info("run %s: areas %s, %.0f-%.0f s apart", run.run_id, pages, fetcher.config.delay_min_s, fetcher.config.delay_max_s)
     outcome = "error"
     try:
-        df = Property24Scraper(base_url=BASE_URL, fetcher=fetcher).scrape(pages, ledger=run)
+        df = Property24Scraper(base_url=SITE, fetcher=fetcher, page_urls=areas).scrape(pages, ledger=run)
         log.info("scraped %d raw rows from %d of %d pages", len(df), run.count("ok"), len(pages))
 
         seen_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

@@ -37,6 +37,7 @@ class PageRecord:
     waited_s: float = 0.0
     tiles: int = 0
     note: str = ""
+    url: str = ""       # the exact address asked for, so a page number never depends on a config file's order
 
 
 @dataclass
