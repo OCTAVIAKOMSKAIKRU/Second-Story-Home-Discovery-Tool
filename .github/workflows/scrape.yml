@@ -54,4 +54,4 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/alert.sh "nightly scrape failed: rejected by a gate (old listings kept, run recorded in data/scrape_runs.jsonl), or the data check or push failed"
+        run: bash scripts/alert.sh "nightly scrape rejected by a gate (old listings kept, run recorded in data/scrape_runs.jsonl), or the data check or push failed"
