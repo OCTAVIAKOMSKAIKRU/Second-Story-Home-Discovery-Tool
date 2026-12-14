@@ -35,7 +35,7 @@ Four incidents in this repo shaped these rules:
 *Today:* the scraper writes `0` for POA listings and for parse failures, so the two can't be told apart.
 
 **1.3 Version the parser.** Every row records `parser_version` and `scraped_at` (UTC).
-*Today:* `Scraped_At` was added by `run_scrape.py` on 2026-12-13. `parser_version` is still to come.
+*Today:* `Scraped_At` per row (13 Dec 2026); `parser_version` per run in the ledger (`data/scrape_runs.jsonl`, 14 Dec 2026). Per row is still to come.
 
 **1.4 Single writer per dataset.** Exactly one process writes each dataset: the scheduled job. Local runs write to a scratch path and are never committed over production data.
 *Why:* the 2026-01-18 conflict.
@@ -44,7 +44,7 @@ Four incidents in this repo shaped these rules:
 *Today:* no tests exist.
 
 **1.6 Source with permission.** Check a site's terms of service and robots.txt before scraping it, keep request rates polite, and prefer an official feed or API when one exists. A product built on data it isn't allowed to use is not an asset.
-*Today:* the Property24 terms have not been checked. This is an open risk.
+*Today:* robots.txt is read and obeyed automatically on every run, and pacing is 30-60 s between requests (`scraper/fetch.py`, 14 Dec 2026). The Property24 terms of service have still not been read by a person. This is an open risk.
 
 ## 2. Backfill
 
@@ -76,6 +76,14 @@ Four incidents in this repo shaped these rules:
 ## 4. Logging, anomaly detection & alerting
 
 **4.1 Structured run log.** Each run writes one record: `run_id`, start/end (UTC), source, `rows_raw`, `rows_saved`, each gate's result, `parser_version`, `outcome`. Keep these records as a run-history table.
+*Today (14 Dec 2026):* built for the listing scrape. `data/scrape_runs.jsonl`, one JSON line per run, saved or rejected, with a BigQuery schema in `schemas/scrape_runs.bq.json` that a test keeps in step with the code. Not yet built for geocoding, outlines, area profile or drive times.
+
+**4.1a Row ledger: every stage balances.** A run accounts for every page and row the way a ledger accounts for money:
+`pages planned = ok + refused + error + disallowed + not attempted`, `tiles seen = parsed + parse failed`,
+`parsed = unique + duplicate`, and on save `unique = new + updated`. An unbalanced ledger is a gate failure: the
+snapshot is not saved. A run that saved data with an unbalanced ledger fails `check_data.py`.
+*Why:* end-of-run checks ("is the snapshot OK?") cannot see rows lost between stages. Balances can.
+*Today:* built for the listing scrape (`scraper/ledger.py`).
 
 **4.2 Anomaly = deviation from your own baseline.** Fixed thresholds catch breakage. Baselines catch drift. Compare each run to the median of the last 7 runs:
 - row count outside ±50% → warning
@@ -197,6 +205,8 @@ not a cache).
 | Large binaries in the Actions cache | Cloud Storage bucket, object path keyed like the cache (`osm/south-africa/2026-12/…`), lifecycle rule deletes after N months, object versioning on | Survives the 7-day eviction, readable from any job or branch, auditable |
 | Reference CSVs in git (geocodes, outlines, area, drive times) | BigQuery tables, one per dataset, with the same key + `rule` + `*_at` columns; `MERGE` on the key; partition by `computed_at` month | Dedup by key instead of by file rewrite; history kept without git growth; queryable (§7) |
 | `rule` / `status` / retry constants in scripts | Same constants, plus a run-history table (§4.1) that records hits, misses, errors per run | Cache health becomes a metric with a baseline (§4.2) |
+| `data/scrape_runs.jsonl` (run ledger) | BigQuery table `scrape_runs` loaded as newline-delimited JSON with `schemas/scrape_runs.bq.json`, partitioned by `started_at` day | Run history becomes queryable: success rate, pages refused, rows per run, the §4.2 baselines |
+| `SCRAPE_*` environment variables | The same variables on a Cloud Run job, set per environment (dev, prod); no code change | Configuration lives with the deployment, not the code (§5.3, §5.4) |
 | Streamlit memory cache | Unchanged for the app; plus a materialised suburb view in BigQuery that the app reads once per data refresh | Cheap reads; no per-click warehouse cost |
 | Scheduled GitHub Actions | Cloud Scheduler + Cloud Run jobs (or keep Actions, writing to GCS/BigQuery with a least-privilege service account, §5.4) | One writer per dataset, credentials outside git |
 

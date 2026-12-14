@@ -1,6 +1,11 @@
-import logging, time, random, re, requests
-from bs4 import BeautifulSoup
+import logging
+import re
+
 import pandas as pd
+from bs4 import BeautifulSoup
+
+from scraper.fetch import DISALLOWED, ERROR, NOT_ATTEMPTED, OK, REFUSED, PoliteFetcher
+from scraper.ledger import PageRecord
 from logic.availability import tile_status
 from logic.location import parse_location
 
@@ -18,28 +23,39 @@ def parse_price(text):
     m = _AMOUNT.search(text or "")
     return int(re.sub(r"\D", "", m.group(1))) if m else 0
 
+
+
+def rotated_pages(n_pages, day_number, start=None):
+    """Pages 1..n in an order that starts somewhere new each day.
+
+    When only the first page or two get through, a fixed order would only ever see page 1. Starting on
+    page (day mod n)+1 means every page is first in line once every n days, so each listing is seen at
+    least every n days: inside the 7-day "seen recently" window (logic/availability.RECENT_DAYS) for n <= 7.
+    `start` (1-based) overrides the rotation, e.g. to re-run one page by hand."""
+    first = (start - 1) if start else day_number % n_pages
+    return [(first + i) % n_pages + 1 for i in range(n_pages)]
+
+
 class Property24Scraper:
-    def __init__(self, base_url, start_page=1, end_page=1):
+    def __init__(self, base_url, start_page=1, end_page=1, fetcher=None):
         self.base_url = base_url
         self.start_page = start_page
         self.end_page = end_page
-        self.session = requests.Session()
-        # An honest, identifying User-Agent. A random browser string disguises the bot, which conflicts with
-        # sourcing data we can defend (docs/DATA_SOURCING.md). If a site refuses this, we ask, we do not disguise.
-        self.headers = {'User-Agent': 'SecondStoryHomeDiscovery/0.3 (research prototype; low-rate, cached)'}
+        # An honest, identifying User-Agent, set in scraper/fetch.py. A random browser string disguises the bot,
+        # which conflicts with sourcing data we can defend (docs/DATA_SOURCING.md). If a site refuses, we ask.
+        self.fetcher = fetcher or PoliteFetcher()
+        self.session = self.fetcher.session
+        self.headers = self.fetcher.headers
+
+    def page_url(self, page):
+        return f"{self.base_url}&Page={page}"
 
     def fetch_page(self, page):
-        url = f"{self.base_url}&Page={page}"
-        try:
-            time.sleep(random.uniform(0.5, 1.5))
-            resp = self.session.get(url, headers=self.headers, timeout=10)
-            resp.raise_for_status()
-            return resp.text
-        except Exception as exc:
-            # Logged, not retried: a 503 here means the site is refusing automated requests.
-            log.warning("page %s not fetched: %s", page, exc)
-            return None
-        
+        result = self.fetcher.get(self.page_url(page))
+        if result.outcome != OK:
+            log.warning("page %s not fetched: %s %s", page, result.outcome, result.note)
+        return result
+
     def parse_listing(self, item):
         try:
             # --- 1. TITLE, URL & SUBURB ---
@@ -134,15 +150,44 @@ class Property24Scraper:
         except Exception:
             return None
 
-    def scrape(self):
-        listings = []
-        for page in range(self.start_page, self.end_page + 1):
-            html = self.fetch_page(page)
-            if not html: continue
-            soup = BeautifulSoup(html, 'html.parser')
-            # Select ALL tile types
-            for item in soup.select(".js_resultTile"):
+    def scrape(self, pages=None, ledger=None):
+        """Fetch and parse the given pages (default start_page..end_page) politely.
+
+        Stops early, keeping what it has, when robots.txt disallows the search, when
+        max_consecutive_refusals pages in a row fail (the site is saying no: we stop asking), or when the
+        run budget is spent. Every planned page gets exactly one outcome in the ledger."""
+        pages = list(pages or range(self.start_page, self.end_page + 1))
+        cfg = self.fetcher.config
+        listings, records, in_a_row, stop = [], [], 0, ""
+        for page in pages:
+            if stop or self.fetcher.over_budget():
+                stop = stop or f"run budget of {cfg.budget_s:.0f} s spent"
+                records.append(PageRecord(page, NOT_ATTEMPTED, note=stop))
+                continue
+            r = self.fetch_page(page)
+            rec = PageRecord(page, r.outcome, r.status, r.attempts, round(r.waited_s, 1), note=r.note)
+            records.append(rec)
+            if r.outcome == DISALLOWED:
+                stop = f"robots.txt disallows the search ({r.note})"
+                continue
+            if r.outcome in (REFUSED, ERROR):
+                in_a_row += 1
+                if in_a_row >= cfg.max_consecutive_refusals:
+                    stop = f"{in_a_row} pages refused in a row: stopped asking"
+                continue
+            in_a_row = 0
+            tiles = BeautifulSoup(r.text, "html.parser").select(".js_resultTile")
+            rec.tiles = len(tiles)
+            for item in tiles:
                 listing = self.parse_listing(item)
-                if listing: 
+                if listing:
                     listings.append(listing)
+        if ledger is not None:
+            ledger.pages = records
+            ledger.stop_reason = stop
+            ledger.tiles_seen = sum(p.tiles for p in records)
+            ledger.rows_parsed = len(listings)
+            ledger.rows_parse_failed = ledger.tiles_seen - len(listings)
+        if stop:
+            log.warning("stopped early: %s", stop)
         return pd.DataFrame(listings)
