@@ -79,13 +79,18 @@ The random User-Agent was a first step down that road, and it has been removed.
 
 Each point is either already in the repo or a short step from it.
 1. **Ask first.** Contact the portal about a data partnership or licensed feed, and check robots.txt and the terms before any automated request.
-2. **Identify honestly.** Use a fixed User-Agent that names the project (done). Make few requests, cache them, and back off on 429/503 instead of retrying (failures are now logged, not retried).
+2. **Identify honestly, ask slowly** (done 14 Dec 2026, `scraper/fetch.py`). A fixed User-Agent that names the project.
+   30-60 s between requests (was about 1 s, which Property24 refused after page 1). On 429/503: wait for
+   `Retry-After`, else 60 s then 120 s, at most 2 retries; a longer wait than 5 minutes gives the page up. Two failed
+   pages in a row stop the run (we stop asking when told no). robots.txt is read first and obeyed (RFC 9309: an
+   unreachable robots.txt counts as "disallow all"). Pages rotate daily, so a run that only gets one page still covers
+   the whole search within 5 days. Every run writes a balanced ledger record to `data/scrape_runs.jsonl`.
 3. **Expect change.** Markup will change without notice. Defend against it with:
    - parsing from stable signals: URL paths over CSS classes (done)
    - parser tests built from synthetic test pages (done)
    - validation gates that refuse a bad snapshot (done)
    - a manual diagnostic workflow that reports page structure without committing page HTML (done)
-4. **Alert a person.** A failed run must reach an owner (open; see the standards doc, §4.3).
+4. **Alert a person.** A failed run opens a GitHub issue (`scripts/alert.sh`, done 13 Dec 2026).
 5. **Prefer records to scrapes.** Deeds, valuation rolls and official tables (section 2) don't change their markup overnight, and they carry authority.
 
 ## 4. Security and privacy when collecting

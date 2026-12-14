@@ -104,6 +104,12 @@ The app reads the committed snapshot, so it doesn't scrape on start. The basemap
   GitHub issue titled "Data alert: <workflow>", or comments on the open one. Watch the repository's issues (or turn on
   GitHub notifications for it) to get these by email. Close the issue once fixed. The repository is public, so alerts
   name the failed step and link the run, never data rows or settings.
+- Every listing scrape, saved or rejected, appends one balanced record to `data/scrape_runs.jsonl`: pages planned and
+  how each ended, retries and time waited, tiles seen, rows parsed, duplicates, new and updated listings, gate results.
+  A run whose numbers do not add up is not saved. The format loads straight into BigQuery
+  (`schemas/scrape_runs.bq.json`).
+- The scraper asks slowly (30-60 s between pages), backs off on 429/503, stops after two refusals in a row, obeys
+  robots.txt, and rotates the starting page daily (`scraper/fetch.py`, `scraper/scraper.py`).
 - Optional settings are listed in `.env.example`. None are secrets.
 
 ## Known limits

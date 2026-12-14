@@ -144,6 +144,37 @@ def problems(data_dir="data", now=None):
                     out.append(f"drive_times.csv: {len(short)} road distance(s) to {hub} shorter than the straight line, "
                                f"e.g. {short['suburb_key'].iloc[0]}")
     out += _shape_problems(data_dir, geo, now)
+    out += _ledger_problems(data_dir, now)
+    return out
+
+
+def _ledger_problems(data_dir, now):
+    """data/scrape_runs.jsonl (scraper/ledger.py): readable lines, unique run ids, sane times, and any run
+    that saved data must balance. A run that was rejected may be unbalanced: that is why it was rejected."""
+    path = os.path.join(data_dir, "scrape_runs.jsonl")
+    if not os.path.exists(path):
+        return []
+    out, seen = [], set()
+    with open(path, encoding="utf-8") as f:
+        for n, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                r = json.loads(line)
+            except ValueError:
+                out.append(f"scrape_runs.jsonl: line {n} is not JSON")
+                continue
+            rid = r.get("run_id")
+            if rid in seen:
+                out.append(f"scrape_runs.jsonl: run_id {rid} appears twice")
+            seen.add(rid)
+            ts = pd.to_datetime(r.get("started_at"), utc=True, errors="coerce")
+            if pd.isna(ts) or ts > pd.Timestamp(now + timedelta(days=1)):
+                out.append(f"scrape_runs.jsonl: line {n} started_at {r.get('started_at')!r} is not a past timestamp")
+            if r.get("outcome") not in ("saved", "rejected", "error"):
+                out.append(f"scrape_runs.jsonl: line {n} outcome {r.get('outcome')!r} unknown")
+            if r.get("outcome") == "saved" and not r.get("balanced"):
+                out.append(f"scrape_runs.jsonl: run {rid} saved data but its ledger does not balance")
     return out
 
 

@@ -33,7 +33,8 @@ jobs:
       - name: Refresh listing snapshot and history (same gates as the nightly scrape)
         id: scrape
         continue-on-error: true   # a failed gate keeps the old files; geocoding still runs
-        run: python run_scrape.py
+        timeout-minutes: 25       # backstop; the scraper starts no new page after SCRAPE_BUDGET_S (15 min)
+        run: python -u run_scrape.py
       - name: Geocode suburbs (cached, 1 request/second)
         run: python scripts/geocode_suburbs.py
       - name: Suburb outlines from OpenStreetMap (cached, 1 request/second)
@@ -60,6 +61,7 @@ jobs:
           git config --local user.email "bot@secondstory.co.za"
           git config --local user.name "SecondStory-Bot"
           git add data/*.csv data/*.geojson
+          [ -f data/scrape_runs.jsonl ] && git add data/scrape_runs.jsonl   # the run ledger, saved or rejected
           git diff --staged --quiet || git commit -m "Update listings and geocode cache $(date -u +%FT%TZ)"
           git pull --rebase origin "${{ github.ref_name }}"
           git push
