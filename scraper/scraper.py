@@ -25,20 +25,12 @@ def parse_price(text):
 
 
 
-def rotated_pages(n_pages, day_number, start=None):
-    """Pages 1..n in an order that starts somewhere new each day.
-
-    When only the first page or two get through, a fixed order would only ever see page 1. Starting on
-    page (day mod n)+1 means every page is first in line once every n days, so each listing is seen at
-    least every n days: inside the 7-day "seen recently" window (logic/availability.RECENT_DAYS) for n <= 7.
-    `start` (1-based) overrides the rotation, e.g. to re-run one page by hand."""
-    first = (start - 1) if start else day_number % n_pages
-    return [(first + i) % n_pages + 1 for i in range(n_pages)]
-
-
 class Property24Scraper:
-    def __init__(self, base_url, start_page=1, end_page=1, fetcher=None):
+    def __init__(self, base_url, start_page=1, end_page=1, fetcher=None, page_urls=None):
         self.base_url = base_url
+        # page_urls: a fixed list of addresses (e.g. area pages); page n is page_urls[n - 1].
+        # Without it, page n is the base_url search with &Page=n.
+        self.page_urls = list(page_urls or [])
         self.start_page = start_page
         self.end_page = end_page
         # An honest, identifying User-Agent, set in scraper/fetch.py. A random browser string disguises the bot,
@@ -48,6 +40,8 @@ class Property24Scraper:
         self.headers = self.fetcher.headers
 
     def page_url(self, page):
+        if self.page_urls:
+            return self.page_urls[page - 1]
         return f"{self.base_url}&Page={page}"
 
     def fetch_page(self, page):
@@ -153,7 +147,7 @@ class Property24Scraper:
     def scrape(self, pages=None, ledger=None):
         """Fetch and parse the given pages (default start_page..end_page) politely.
 
-        Stops early, keeping what it has, when robots.txt disallows the search, when
+        Stops early, keeping what it has, when robots.txt disallows a planned page, when
         max_consecutive_refusals pages in a row fail (the site is saying no: we stop asking), or when the
         run budget is spent. Every planned page gets exactly one outcome in the ledger."""
         pages = list(pages or range(self.start_page, self.end_page + 1))
@@ -162,13 +156,13 @@ class Property24Scraper:
         for page in pages:
             if stop or self.fetcher.over_budget():
                 stop = stop or f"run budget of {cfg.budget_s:.0f} s spent"
-                records.append(PageRecord(page, NOT_ATTEMPTED, note=stop))
+                records.append(PageRecord(page, NOT_ATTEMPTED, note=stop, url=self.page_url(page)))
                 continue
             r = self.fetch_page(page)
-            rec = PageRecord(page, r.outcome, r.status, r.attempts, round(r.waited_s, 1), note=r.note)
+            rec = PageRecord(page, r.outcome, r.status, r.attempts, round(r.waited_s, 1), note=r.note, url=r.url)
             records.append(rec)
             if r.outcome == DISALLOWED:
-                stop = f"robots.txt disallows the search ({r.note})"
+                stop = f"robots.txt disallows this page ({r.note})"
                 continue
             if r.outcome in (REFUSED, ERROR):
                 in_a_row += 1

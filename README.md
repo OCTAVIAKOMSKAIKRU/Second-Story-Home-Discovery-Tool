@@ -109,7 +109,8 @@ The app reads the committed snapshot, so it doesn't scrape on start. The basemap
   A run whose numbers do not add up is not saved. The format loads straight into BigQuery
   (`schemas/scrape_runs.bq.json`).
 - The scraper asks slowly (30-60 s between pages), backs off on 429/503, stops after two refusals in a row, obeys
-  robots.txt, and rotates the starting page daily (`scraper/fetch.py`, `scraper/scraper.py`).
+  robots.txt. It reads suburb area pages listed in `config/p24_areas.csv` (robots.txt allows these; it disallows the
+  advanced search), 10 a night, so the whole list is covered every 6 days (`scraper/fetch.py`, `run_scrape.py`).
 - Optional settings are listed in `.env.example`. None are secrets.
 
 ## Known limits

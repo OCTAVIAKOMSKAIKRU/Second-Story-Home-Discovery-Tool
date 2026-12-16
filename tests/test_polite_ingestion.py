@@ -10,8 +10,8 @@ import pytest
 import run_scrape
 from scraper import ledger as L
 from scraper.fetch import (DISALLOWED, ERROR, NOT_ATTEMPTED, OK, REFUSED, USER_AGENT, FetchConfig,
-                           PoliteFetcher, retry_after_seconds)
-from scraper.scraper import Property24Scraper, rotated_pages
+                           PoliteFetcher, blocking_rule, retry_after_seconds, robots_rules)
+from scraper.scraper import Property24Scraper
 from scripts.check_data import _ledger_problems
 
 NOW = datetime(2026, 12, 14, 22, 23, tzinfo=timezone.utc)
@@ -184,15 +184,32 @@ def test_other_http_errors_are_not_retried_and_network_errors_are():
     assert f.get(SEARCH).outcome == OK and f.retries == 1
 
 
-# --- page rotation ------------------------------------------------------------------------------------
-def test_rotation_puts_every_page_first_once_every_n_days():
-    firsts = [rotated_pages(5, day)[0] for day in range(100, 105)]
-    assert sorted(firsts) == [1, 2, 3, 4, 5]
-    assert all(sorted(rotated_pages(5, d)) == [1, 2, 3, 4, 5] for d in range(20))
-    assert rotated_pages(5, 123, start=3) == [3, 4, 5, 1, 2]
-    assert run_scrape.plan_pages({"SCRAPE_PAGES": "3"}, today=date(2026, 12, 14))[0] in (1, 2, 3)
+# --- area list and rotation ---------------------------------------------------------------------------
+def test_rotation_tiles_the_area_list_and_covers_every_area_every_ceil_n_over_k_days():
+    seen = {}
+    for d in range(6):                               # 59 areas, 10 a night: all covered in 6 nights
+        for a in run_scrape.plan_pages(59, {}, today=date.fromordinal(739_000 + d)):
+            seen.setdefault(a, d)
+    assert sorted(seen) == list(range(1, 60))
+    plan = run_scrape.plan_pages(59, {"SCRAPE_PAGES": "3", "SCRAPE_START_PAGE": "58"})
+    assert plan == [58, 59, 1]
+    assert run_scrape.plan_pages(2, {"SCRAPE_PAGES": "10"}, today=NOW.date()) in ([1, 2], [2, 1])
     with pytest.raises(ValueError):
-        run_scrape.plan_pages({"SCRAPE_PAGES": "5", "SCRAPE_START_PAGE": "9"})
+        run_scrape.plan_pages(5, {"SCRAPE_START_PAGE": "9"})
+
+
+def test_area_list_is_valid_robots_allowed_and_filtered(tmp_path):
+    areas = run_scrape.load_areas()                  # the committed config/p24_areas.csv
+    assert len(areas) == len(set(areas)) >= 1
+    rules = robots_rules("User-agent: *\nDisallow: /for-sale/advanced-search\n", USER_AGENT)
+    assert all(blocking_rule(rules, u) == "" for u in areas), "never list a page robots.txt disallows"
+    assert all(u.endswith("?" + run_scrape.PRICE_FILTER) for u in areas)
+    bad = tmp_path / "areas.csv"
+    for body in ("area_path\n/for-sale/advanced-search/results\n", "area_path\n/for-sale/a/b/gauteng/1\n/for-sale/a/b/gauteng/1\n",
+                 "area_path\n/for-sale/a/b/gauteng/1?x=1\n", "area_path\n"):
+        bad.write_text(body)
+        with pytest.raises(ValueError):
+            run_scrape.load_areas(str(bad))
 
 
 # --- the scrape loop: circuit breaker, robots stop, ledger --------------------------------------------
@@ -261,14 +278,21 @@ def workdir(tmp_path, monkeypatch):
     return tmp_path
 
 
+AREA_PATHS = ["/for-sale/fleurhof/roodepoort/gauteng/1645", "/for-sale/ferndale/randburg/gauteng/4406"]
+
+
 def run_main(site, env=None, **cfg):
     f, _ = fetcher(site, respect_robots=False, **cfg)
     env = {"SCRAPE_PAGES": "2", "SCRAPE_START_PAGE": "1", **(env or {})}
-    return run_scrape.main(fetcher=f, env=env)
+    areas = "areas.csv"
+    with open(areas, "w") as fh:
+        fh.write("area_path\n" + "\n".join(AREA_PATHS) + "\n")
+    return run_scrape.main(fetcher=f, env=env, areas_path=areas)
 
 
 def search_page(n):
-    return f"{run_scrape.BASE_URL}&Page={n}"
+    """The n-th area page the run asks for, as the site sees the address."""
+    return f"{SITE}{AREA_PATHS[n - 1]}?{run_scrape.PRICE_FILTER}"
 
 
 def test_main_saves_snapshot_history_and_a_balanced_ledger_and_replays_without_duplicates(workdir):
@@ -276,6 +300,8 @@ def test_main_saves_snapshot_history_and_a_balanced_ledger_and_replays_without_d
     assert run_main(site) == 0
     runs = L.read()
     assert len(runs) == 1 and runs[0]["outcome"] == "saved" and runs[0]["balanced"]
+    assert [p["url"] for p in runs[0]["pages"]] == [search_page(1), search_page(2)], "each page names its address"
+    assert not any("advanced-search" in u for u, _ in site.calls)
     assert (runs[0]["rows_new"], runs[0]["rows_updated"], runs[0]["pages_ok"], runs[0]["pages_refused"]) == (22, 0, 1, 1)
 
     site = FakeSite(pages={search_page(1): [Resp(200, tiles(22))], search_page(2): [Resp(200, tiles(4, start=22))]})
@@ -285,7 +311,7 @@ def test_main_saves_snapshot_history_and_a_balanced_ledger_and_replays_without_d
     import pandas as pd
     hist = pd.read_csv("data/listing_history.csv")
     assert len(hist) == 26 and hist["listing_id"].is_unique
-    assert _ledger_problems("data", NOW) == []
+    assert _ledger_problems("data", datetime.now(timezone.utc)) == []   # main() stamps records with the real clock
 
 
 def test_main_rejects_an_empty_scrape_keeps_old_data_and_still_records_the_run(workdir):

@@ -13,7 +13,8 @@
     {"name": "attempts", "type": "INTEGER", "mode": "NULLABLE"},
     {"name": "waited_s", "type": "FLOAT", "mode": "NULLABLE"},
     {"name": "tiles", "type": "INTEGER", "mode": "NULLABLE"},
-    {"name": "note", "type": "STRING", "mode": "NULLABLE"}
+    {"name": "note", "type": "STRING", "mode": "NULLABLE"},
+    {"name": "url", "type": "STRING", "mode": "NULLABLE", "description": "the exact URL requested"}
   ]},
   {"name": "pages_ok", "type": "INTEGER", "mode": "NULLABLE"},
   {"name": "pages_refused", "type": "INTEGER", "mode": "NULLABLE"},

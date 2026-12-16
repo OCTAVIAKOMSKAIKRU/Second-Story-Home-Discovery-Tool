@@ -83,8 +83,14 @@ Each point is either already in the repo or a short step from it.
    30-60 s between requests (was about 1 s, which Property24 refused after page 1). On 429/503: wait for
    `Retry-After`, else 60 s then 120 s, at most 2 retries; a longer wait than 5 minutes gives the page up. Two failed
    pages in a row stop the run (we stop asking when told no). robots.txt is read first and obeyed (RFC 9309: an
-   unreachable robots.txt counts as "disallow all"). Pages rotate daily, so a run that only gets one page still covers
-   the whole search within 5 days. Every run writes a balanced ledger record to `data/scrape_runs.jsonl`.
+   unreachable robots.txt counts as "disallow all"). Every run writes a balanced ledger record to `data/scrape_runs.jsonl`.
+   **Ask only where allowed** (14 Dec 2026). The first live run read robots.txt and found
+   `Disallow: /for-sale/advanced-search`: the search we had always used. The source is now the suburb area pages
+   (`/for-sale/<suburb>/<town>/gauteng/<id>?sp=pf...pt...`), which robots.txt allows, listed in
+   `config/p24_areas.csv`. The list was seeded from the 59 suburbs already in `data/listing_history.csv`; edit it to
+   add or drop areas. 10 areas a night cover the list every 6 days, inside the 7-day "seen recently" window.
+   Known limits: only page 1 of each area is read (an area with more in-band listings than one page holds is
+   under-counted, visible as a full page in the ledger's `tiles`), and a suburb not in the list is never discovered.
 3. **Expect change.** Markup will change without notice. Defend against it with:
    - parsing from stable signals: URL paths over CSS classes (done)
    - parser tests built from synthetic test pages (done)

@@ -4,7 +4,7 @@ on:
   # Manual dispatch needs the file on main; until then, run when these files change on a claude/** branch.
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/maintenance.yml', 'scripts/**', 'logic/location.py', 'logic/availability.py', 'run_scrape.py', 'scraper/**']
+    paths: ['.github/workflows/maintenance.yml', 'scripts/**', 'logic/location.py', 'logic/availability.py', 'run_scrape.py', 'scraper/**', 'config/**']
 
 # One data writer at a time across both workflows: overlapping runs raced each other's pushes.
 concurrency:
