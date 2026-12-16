@@ -311,7 +311,7 @@ def test_main_saves_snapshot_history_and_a_balanced_ledger_and_replays_without_d
     import pandas as pd
     hist = pd.read_csv("data/listing_history.csv")
     assert len(hist) == 26 and hist["listing_id"].is_unique
-    assert _ledger_problems("data", NOW) == []
+    assert _ledger_problems("data", datetime.now(timezone.utc)) == []   # main() stamps records with the real clock
 
 
 def test_main_rejects_an_empty_scrape_keeps_old_data_and_still_records_the_run(workdir):
