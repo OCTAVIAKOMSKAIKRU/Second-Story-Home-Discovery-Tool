@@ -31,6 +31,9 @@ jobs:
         continue-on-error: true
         run: python scripts/capture_tiles.py
       - name: Refresh listing snapshot and history (same gates as the nightly scrape)
+        # Manual runs only: Property24 refuses GitHub's servers (since 14 Dec 2026), so a scrape on every push
+        # only adds refused requests. The nightly scrape runs off GitHub (scripts/scheduled_scrape.py).
+        if: github.event_name == 'workflow_dispatch'
         id: scrape
         continue-on-error: true   # a failed gate keeps the old files; geocoding still runs
         timeout-minutes: 25       # backstop; the scraper starts no new page after SCRAPE_BUDGET_S (15 min)

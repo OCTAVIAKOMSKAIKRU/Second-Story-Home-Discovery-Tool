@@ -1,0 +1,94 @@
+"""Nightly scrape for a machine we control (a laptop, a container, later Cloud Run): the same steps as
+.github/workflows/scrape.yml, which can no longer run the scrape on GitHub's servers.
+
+Why: since 14 Dec 2026 Property24 answers requests from GitHub's servers with HTTP 503, while the same honest
+request from other networks gets 200 (checked 16 Dec 2026). Nothing about the request changes here: same honest
+User-Agent, robots.txt obeyed, 30-60 s between pages, stop after two refusals (scraper/fetch.py).
+
+Steps, each must pass before the next:
+  1. git pull --ff-only          start from the latest main, never overwrite someone else's commit
+  2. run_scrape.py               saves listings only when every gate passes; always appends a ledger record
+  3. app.py                      the dashboard still loads the data
+  4. scripts/check_data.py       data checks before anything is committed
+  5. git commit + push           listings (when saved) and the ledger (always)
+
+Usage:
+  python scripts/scheduled_scrape.py                 # pull, scrape, check, commit and push
+  python scripts/scheduled_scrape.py --no-push       # commit locally only
+  python scripts/scheduled_scrape.py --no-git        # scrape and check only, touch no git state
+Exit code: 0 when the scrape saved data, 1 when it was rejected or a step failed (so a scheduler can flag it).
+Each run's output also goes to logs/scrape-<UTC time>.log (git-ignored).
+"""
+import argparse
+import os
+import subprocess
+import sys
+from datetime import datetime, timezone
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_PATHS = ["data/property24_listings.csv", "data/listing_history.csv", "data/scrape_runs.jsonl"]
+
+
+def _log_line(log, text):
+    print(text, flush=True)
+    log.write(text + "\n")
+    log.flush()
+
+
+def step(log, name, cmd, env=None):
+    """Run one command from the repo root, streaming its output to the console and the log. Returns its exit code."""
+    _log_line(log, f"--- {name}: {' '.join(cmd)}")
+    proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in proc.stdout:
+        _log_line(log, line.rstrip("\n"))
+    code = proc.wait()
+    _log_line(log, f"--- {name}: exit {code}")
+    return code
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--no-push", action="store_true", help="commit locally but do not push")
+    ap.add_argument("--no-git", action="store_true", help="do not pull, commit or push")
+    ap.add_argument("--runner", default=os.environ.get("SCRAPE_RUNNER", "local"),
+                    help="label recorded in the ledger (default: local)")
+    args = ap.parse_args(argv)
+
+    started = datetime.now(timezone.utc)
+    os.makedirs(os.path.join(ROOT, "logs"), exist_ok=True)
+    log_path = os.path.join(ROOT, "logs", f"scrape-{started:%Y%m%dT%H%M%SZ}.log")
+    py = sys.executable
+    env = {**os.environ, "SCRAPE_RUNNER": args.runner}
+
+    with open(log_path, "w", encoding="utf-8") as log:
+        _log_line(log, f"scheduled scrape on runner '{args.runner}', {started:%Y-%m-%dT%H:%M:%SZ}")
+        if not args.no_git and step(log, "pull", ["git", "pull", "--ff-only", "origin", "main"]) != 0:
+            _log_line(log, "stopped: could not fast-forward to origin/main; nothing scraped")
+            return 1
+
+        scrape = step(log, "scrape", [py, "-u", "run_scrape.py"], env)
+        outcome = "saved" if scrape == 0 else "rejected"
+        for name, cmd in (("dashboard smoke test", [py, "app.py"]), ("data check", [py, "scripts/check_data.py"])):
+            if step(log, name, cmd) != 0:
+                _log_line(log, f"stopped: {name} failed; nothing committed")
+                return 1
+
+        if not args.no_git:
+            existing = [p for p in DATA_PATHS if os.path.exists(os.path.join(ROOT, p))]
+            if step(log, "stage", ["git", "add", "--", *existing]) != 0:
+                return 1
+            if subprocess.run(["git", "diff", "--staged", "--quiet"], cwd=ROOT).returncode != 0:
+                msg = f"Update listings {datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ} (scrape {outcome}, {args.runner})"
+                if step(log, "commit", ["git", "commit", "-m", msg]) != 0:
+                    return 1
+                if not args.no_push and step(log, "push", ["git", "push", "origin", "HEAD:main"]) != 0:
+                    _log_line(log, "push failed: the commit is kept locally; the next run stops at the pull until it is pushed or resolved")
+                    return 1
+            else:
+                _log_line(log, "nothing to commit")
+        _log_line(log, f"done: scrape {outcome}; log {os.path.relpath(log_path, ROOT)}")
+    return scrape
+
+
+if __name__ == "__main__":
+    sys.exit(main())

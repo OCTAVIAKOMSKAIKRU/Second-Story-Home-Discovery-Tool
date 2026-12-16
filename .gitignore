@@ -6,6 +6,7 @@ __pycache__/
 !.env.example
 *.tmp
 diag/
+logs/
 .streamlit/secrets.toml
 
 # Local links to an installed package's agent skills; they point into a personal Python env

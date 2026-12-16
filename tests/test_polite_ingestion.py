@@ -300,6 +300,7 @@ def test_main_saves_snapshot_history_and_a_balanced_ledger_and_replays_without_d
     assert run_main(site) == 0
     runs = L.read()
     assert len(runs) == 1 and runs[0]["outcome"] == "saved" and runs[0]["balanced"]
+    assert runs[0]["runner"] in ("github", "local")
     assert [p["url"] for p in runs[0]["pages"]] == [search_page(1), search_page(2)], "each page names its address"
     assert not any("advanced-search" in u for u, _ in site.calls)
     assert (runs[0]["rows_new"], runs[0]["rows_updated"], runs[0]["pages_ok"], runs[0]["pages_refused"]) == (22, 0, 1, 1)
@@ -358,3 +359,9 @@ def test_ledger_record_matches_the_bigquery_schema(workdir):
                 else:
                     assert isinstance(item, BQ_TYPES[f["type"]]), f["name"]
     check(schema, rec)
+
+
+def test_runner_label_for_the_ledger():
+    assert run_scrape.runner({"SCRAPE_RUNNER": "container"}) == "container"
+    assert run_scrape.runner({"GITHUB_ACTIONS": "true"}) == "github"
+    assert run_scrape.runner({}) == "local"
