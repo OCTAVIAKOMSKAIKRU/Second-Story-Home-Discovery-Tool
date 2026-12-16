@@ -36,3 +36,43 @@ def test_old_streamlit_gets_a_clear_message(monkeypatch):
     at = AppTest.from_file("../app.py", default_timeout=60).run()
     assert not at.exception
     assert "needs Streamlit 1.68" in at.error[0].value and "conda activate homes" in at.error[0].value
+
+
+def _cached_functions(path):
+    import ast
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and any("cache_data" in ast.unparse(d) for d in node.decorator_list):
+            yield node
+
+
+def test_cached_loaders_hash_their_file_stamp():
+    # st.cache_data skips arguments whose names start with "_", so a stamp passed
+    # as "_stamp" never changes the cache key and the app serves stale data.
+    from pathlib import Path
+    found = {f.name: [a.arg for a in f.args.args] for f in _cached_functions(Path(__file__).parent.parent / "app.py")}
+    assert {"_load", "_profile", "_stations", "_shapes"} <= found.keys()
+    for name, params in found.items():
+        assert not any(p.startswith("_") for p in params), f"{name}{tuple(params)}: underscore args aren't hashed"
+
+
+def test_stamped_cache_refreshes_when_the_file_changes(tmp_path):
+    import os
+    import streamlit as st
+    data = tmp_path / "listings.csv"
+    data.write_text("old")
+
+    @st.cache_data(show_spinner=False)
+    def read(stamp):
+        return data.read_text()
+
+    def stamp():
+        return (os.path.getmtime(data),)
+
+    try:
+        assert read(stamp()) == "old"
+        data.write_text("new")
+        os.utime(data, (stamp()[0] + 60, stamp()[0] + 60))  # a later mtime, as the nightly rewrite gives
+        assert read(stamp()) == "new"
+    finally:
+        read.clear()
