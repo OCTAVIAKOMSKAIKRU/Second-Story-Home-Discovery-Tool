@@ -339,17 +339,26 @@ with t_budget:
                  "Other conditions apply (citizenship or permanent residence, no previous housing subsidy, bond finance). "
                  f"{A.FHF_SOURCE}. Not included in the figures above.")
         priced = ranked[ranked["verdict"] != "unknown"]
-        vs_local = priced.dropna(subset=["rent_local"])
-        if len(vs_local):
-            n_le = int((vs_local["buy_minus_rent"] <= 0).sum())
-            note(f"<b>Buy or rent?</b> {n_le} of the {len(vs_local)} priced homes we can compare cost you no more a month than "
-                 "similar homes in the same suburb are advertised to rent for. Filter for them in step 3."
+        # Paying a rent does not mean a bank will lend the same amount: a home above MAX_SHARE of income is usually
+        # declined however low it is next to rent, so it is counted apart, never among the homes that "work".
+        in_budget = priced["verdict"].isin(["comfortable", "stretch"])
+
+        def over_line(n):
+            return (f" {n} more would too, but take over {A.MAX_SHARE:.0%} of your income, which banks usually decline."
+                    if n else "")
+        vs_local = priced["rent_local"].notna()
+        if vs_local.any():
+            le = priced["buy_minus_rent"] <= 0
+            note(f"<b>Buy or rent?</b> {int((le & in_budget).sum())} of the {int(vs_local.sum())} priced homes we can compare are "
+                 "within your budget and cost no more a month than similar homes in the same suburb are advertised to rent for. "
+                 "Filter for them in step 3." + over_line(int((le & ~in_budget).sum()))
                  + (" <b>This is the bond only:</b> add levies, rates and insurance above, or buying will look cheaper than it is."
                     if buyer.monthly_extras == 0 else ""))
         if buyer.current_rent > 0:
-            n_mine = int((priced["buy_minus_my_rent"] <= 0).sum())
-            note(f"<b>{n_mine} homes</b> would cost no more each month than the {r0(buyer.current_rent)} rent you pay now "
-                 "(bond plus your extras, before maintenance).")
+            le = priced["buy_minus_my_rent"] <= 0
+            note(f"<b>{int((le & in_budget).sum())} homes within your budget</b> would cost no more each month than the "
+                 f"{r0(buyer.current_rent)} rent you pay now (bond plus your extras, before maintenance)."
+                 + over_line(int((le & ~in_budget).sum())))
         if buyer.monthly_extras == 0:
             note("You have not added levies, rates or insurance. Monthly costs below are the bond only, so they read low.")
 
