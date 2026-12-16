@@ -120,17 +120,18 @@ networks gets 200. The nightly scrape therefore runs on a machine we control, an
 `scripts/scheduled_scrape.py` runs the workflow's steps: pull, scrape, dashboard smoke test, data check, commit and
 push. Each run's output goes to `logs/` (git-ignored), and the ledger records `runner: local`.
 
-Try it once by hand from the repo folder (Windows PowerShell, conda env `homes`):
+Try it once by hand from the repo folder. `conda run` uses the `homes` env without `conda activate`, so it works in
+PowerShell and in Git Bash (where `conda activate` needs `conda init bash` first):
 
 ```powershell
-conda activate homes
-python scripts/scheduled_scrape.py --no-push
+conda run -n homes --no-capture-output python scripts/scheduled_scrape.py --no-push
 ```
 
-Find the env's Python path, which the scheduled task needs:
+A preflight step stops the run if the Python it was started with lacks the project's packages. Find the env's Python
+path, which the scheduled task needs:
 
 ```powershell
-python -c "import sys; print(sys.executable)"
+conda run -n homes python -c "import sys; print(sys.executable)"
 ```
 
 Register a daily task at 20:23 (it runs at the next start-up if the machine was off). Replace both paths:
