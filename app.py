@@ -141,7 +141,7 @@ with st.sidebar:
             f"- **Local rent**: the median advertised rent of similar homes (same bedroom band, else all sizes) in the same suburb, "
             f"from Property24 rental adverts seen in the last {RENTS.MAX_AGE_DAYS} days. Shown only with at least {RENTS.MIN_SAMPLE} adverts. "
             "Advertised rents, not signed leases, and renting carries no levies, rates or maintenance, so compare like with like.\n"
-            "- **Rent benchmark**: an unverified assumption carried from Phase 1. It never ranks or colours anything.\n\n"
+            "- **Rent benchmark**: an unverified assumption carried from Phase 1, shown only where we have no local rent. It never ranks or colours anything.\n\n"
             "General information, not financial advice.")
 
 brand_header('Find a home you can <em class="ss">actually afford.</em>',
@@ -343,7 +343,9 @@ with t_budget:
         if len(vs_local):
             n_le = int((vs_local["buy_minus_rent"] <= 0).sum())
             note(f"<b>Buy or rent?</b> {n_le} of the {len(vs_local)} priced homes we can compare cost you no more a month than "
-                 "similar homes in the same suburb are advertised to rent for. Filter for them in step 3.")
+                 "similar homes in the same suburb are advertised to rent for. Filter for them in step 3."
+                 + (" <b>This is the bond only:</b> add levies, rates and insurance above, or buying will look cheaper than it is."
+                    if buyer.monthly_extras == 0 else ""))
         if buyer.current_rent > 0:
             n_mine = int((priced["buy_minus_my_rent"] <= 0).sum())
             note(f"<b>{n_mine} homes</b> would cost no more each month than the {r0(buyer.current_rent)} rent you pay now "

@@ -60,7 +60,7 @@ export default function (component) {
         ${r.rent_local ? `<dt>Similar homes here rent for <em>median, ${esc(r.rent_band)}, ${r.rent_n} adverts</em></dt><dd>${R0(r.rent_local)}</dd>
         <dt>Buying vs that rent, a month</dt><dd>${r.buy_minus_rent <= 0 ? R0(-r.buy_minus_rent) + ' less' : R0(r.buy_minus_rent) + ' more'}</dd>` : ''}
         ${r.my_rent ? `<dt>Vs the ${R0(r.my_rent)} rent you pay now</dt><dd>${r.buy_minus_my_rent <= 0 ? R0(-r.buy_minus_my_rent) + ' less' : R0(r.buy_minus_my_rent) + ' more'}</dd>` : ''}
-        <dt>Rent benchmark <em>assumption</em></dt><dd>${R0(r.rent_benchmark)}</dd></dl>` : ''}
+        ${r.rent_local ? '' : `<dt>Rent benchmark <em>assumption</em></dt><dd>${R0(r.rent_benchmark)}</dd>`}</dl>` : ''}
       <footer><button type="button" class="sl" data-sl="${esc(r.id)}" aria-pressed="${r.shortlisted}">${r.shortlisted ? 'Shortlisted ✓' : 'Shortlist'}</button>
         <button type="button" class="pv" data-pv="${esc(r.id)}">Preview</button></footer></article>`;
   };
