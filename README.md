@@ -113,6 +113,40 @@ The app reads the committed snapshot, so it doesn't scrape on start. The basemap
   advanced search), 10 a night, so the whole list is covered every 6 days (`scraper/fetch.py`, `run_scrape.py`).
 - Optional settings are listed in `.env.example`. None are secrets.
 
+### Nightly scrape on your own machine
+
+Since 14 Dec 2026 Property24 refuses requests from GitHub's servers (HTTP 503), while the same request from other
+networks gets 200. The nightly scrape therefore runs on a machine we control, and the GitHub workflow is manual-only.
+`scripts/scheduled_scrape.py` runs the workflow's steps: pull, scrape, dashboard smoke test, data check, commit and
+push. Each run's output goes to `logs/` (git-ignored), and the ledger records `runner: local`.
+
+Try it once by hand from the repo folder (Windows PowerShell, conda env `homes`):
+
+```powershell
+conda activate homes
+python scripts/scheduled_scrape.py --no-push
+```
+
+Find the env's Python path, which the scheduled task needs:
+
+```powershell
+python -c "import sys; print(sys.executable)"
+```
+
+Register a daily task at 20:23 (it runs at the next start-up if the machine was off). Replace both paths:
+
+```powershell
+$py = "C:\path\to\envs\homes\python.exe"
+$repo = "C:\Users\you\Second-Story-Home-Discovery-Tool"
+$action = New-ScheduledTaskAction -Execute $py -Argument "scripts\scheduled_scrape.py" -WorkingDirectory $repo
+$trigger = New-ScheduledTaskTrigger -Daily -At 20:23
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 40)
+Register-ScheduledTask -TaskName "Second Story nightly scrape" -Action $action -Trigger $trigger -Settings $settings
+```
+
+Pushing from the task uses the Git credentials already saved on the machine (Git Credential Manager). The machine
+must be on and online, and if a push fails, the next run stops at `git pull` until it is resolved.
+
 ## Known limits
 
 - **No Cape Town data yet.** Sourcing is the Phase 3 priority ([docs/DATA_SOURCING.md](docs/DATA_SOURCING.md)).
