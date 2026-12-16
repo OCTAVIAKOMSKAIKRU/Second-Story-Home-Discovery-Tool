@@ -6,8 +6,8 @@ Fetching is the same polite fetcher as the listings scrape: honest User-Agent, r
 pages, stop after two refusals (scraper/fetch.py). Only page 1 of each area is read.
 
 What is kept per advert: its path, suburb, title (e.g. "2 Bedroom Apartment"), bedrooms, rent, and when we saw it.
-No agent or agency names. Development tiles ("From R4 500 to R6 500") and rents outside R1 000-R100 000 are
-skipped: they are not one home at one rent.
+No agent or agency names. Skipped, because they are not one home at one rent: development tiles ("From R4 500 to
+R6 500"), commercial and industrial property and rooms (logic/rents.py is_home), and rents outside R1 000-R100 000.
 
 Each run asks for the next RENT_PAGES areas (default 5, so 59 areas are covered every 12 days, well inside the 90
 days logic/rents.py counts as current), merges the adverts into data/rent_listings.csv, and appends a balanced
@@ -46,13 +46,14 @@ def to_rows(df, seen_at):
     """Scraped tiles -> rent_listings rows; drops tiles that are not one home at one rent."""
     if df.empty:
         return pd.DataFrame(columns=R.COLUMNS)
-    df = df[df["URL"].str.startswith(f"{S.SITE}/to-rent/") & df["Price"].between(R.MIN_RENT, R.MAX_RENT)].copy()
+    df = df[df["URL"].str.startswith(f"{S.SITE}/to-rent/") & df["Price"].between(R.MIN_RENT, R.MAX_RENT)
+            & df["Title"].map(R.is_home)].copy()
     loc = [parse_location(u) or {} for u in df["URL"]]
     out = pd.DataFrame({
         "listing_id": df["URL"].map(listing_key).values,
         "suburb_key": [x.get("suburb_key") for x in loc], "suburb": [x.get("suburb") for x in loc],
         "town": [x.get("town") for x in loc], "title": df["Title"].values,
-        "bedrooms": df["Bedrooms"].values, "rent": df["Price"].astype(int).values,
+        "bedrooms": [R.bedrooms_of(b, t) for b, t in zip(df["Bedrooms"], df["Title"])], "rent": df["Price"].astype(int).values,
         "first_seen": seen_at, "last_seen": seen_at,
     })
     return out.dropna(subset=["suburb_key"]).drop_duplicates("listing_id").reset_index(drop=True)
@@ -87,7 +88,7 @@ def main(fetcher=None, env=None, ledger_path=None, areas_path=None, rent_file=R.
         raw = Property24Scraper(base_url=S.SITE, fetcher=fetcher, page_urls=urls).scrape(pages, ledger=run)
         seen_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         rows = to_rows(raw, seen_at)
-        # Skipped tiles (developments, out-of-range rents) count as not parsed: they gave no usable row.
+        # Skipped tiles (developments, commercial, rooms, out-of-range rents) count as not parsed: they gave no usable row.
         run.rows_parsed, run.rows_parse_failed = len(rows), run.tiles_seen - len(rows)
         run.rows_unique, run.rows_duplicate = len(rows), 0
         problems = [f"ledger: {p}" for p in run.imbalances()]

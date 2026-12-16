@@ -8,6 +8,7 @@ were seen, it falls back to every rental in the suburb, and with fewer than that
 number built on one or two adverts. Pure functions: no Streamlit, no network.
 """
 import os
+import re
 
 import pandas as pd
 
@@ -17,6 +18,22 @@ MIN_RENT, MAX_RENT = 1_000, 100_000   # a monthly rent outside this is a mis-rea
 MIN_SAMPLE = 3                        # fewer adverts than this is an anecdote, not a local rent
 MAX_AGE_DAYS = 90                     # adverts older than this no longer describe the market
 ALL = "all"
+# A home someone could live in. The rental results also carry commercial and industrial property with no bedroom count
+# (82 of 241 adverts on 16 Dec 2026, median R30k+), and rooms in shared houses: neither is the home a buyer compares.
+HOME = re.compile(r"\b(apartment|flat|townhouse|house|cottage|duplex|simplex|penthouse|loft)\b", re.I)
+NOT_HOME = re.compile(r"\b(commercial|industrial|office|retail|warehouse|farm|vacant land|room)\b", re.I)
+STUDIO = re.compile(r"\b(studio|bachelor)\b", re.I)
+
+
+def is_home(title):
+    return isinstance(title, str) and bool(HOME.search(title)) and not NOT_HOME.search(title)
+
+
+def bedrooms_of(bedrooms, title):
+    """Bedroom count for banding: a studio is 1; any other advert without a count has an unknown size (None)."""
+    if bedrooms is not None and not pd.isna(bedrooms) and float(bedrooms) > 0:
+        return float(bedrooms)
+    return 1.0 if isinstance(title, str) and STUDIO.search(title) else None
 
 
 def size_band(bedrooms):
@@ -46,10 +63,11 @@ def medians(rents, now=None, max_age_days=MAX_AGE_DAYS):
     now = now.tz_localize("UTC") if now.tzinfo is None else now
     df = rents.copy()
     df["seen"] = pd.to_datetime(df["last_seen"], utc=True, errors="coerce")
-    df = df[df["rent"].between(MIN_RENT, MAX_RENT) & (df["seen"] >= now - pd.Timedelta(days=max_age_days))]
+    df = df[df["rent"].between(MIN_RENT, MAX_RENT) & (df["seen"] >= now - pd.Timedelta(days=max_age_days))
+            & df["title"].map(is_home)]
     if df.empty:
         return pd.DataFrame(columns=cols)
-    df["band"] = df["bedrooms"].map(size_band)
+    df["band"] = [size_band(bedrooms_of(b, t)) for b, t in zip(df["bedrooms"], df["title"])]
     both = pd.concat([df.dropna(subset=["band"]), df.assign(band=ALL)])
     g = both.groupby(["suburb_key", "band"])
     out = g.agg(n=("rent", "size"), median=("rent", "median"), newest=("seen", "max"))

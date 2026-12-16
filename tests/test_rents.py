@@ -45,6 +45,16 @@ def test_old_and_implausible_adverts_are_left_out():
     assert t.loc["2", ["n", "median"]].tolist() == [1, 5000]
 
 
+def test_only_homes_count_and_studios_are_one_bed():
+    assert R.is_home("2 Bedroom Apartment") and R.is_home("Studio Apartment in Ferndale") and R.is_home("3 Bedroom House")
+    assert not any(map(R.is_home, ["Commercial Property", "Industrial Property", "Room in shared House", "Vacant Land", None]))
+    assert R.bedrooms_of(0, "Studio Apartment") == 1 and R.bedrooms_of(0.0, "House") is None and R.bedrooms_of(2, "x") == 2
+    rows = [advert(1, 2, 5000), advert(2, 2, 6000), advert(3, 2, 7000),
+            dict(advert(4, 0, 40_000), title="Commercial Property"), dict(advert(5, 0, 4500), title="Studio Apartment")]
+    t = table(rows).set_index("band")
+    assert t.loc[R.ALL, "n"] == 4 and t.loc["1", ["n", "median"]].tolist() == [1, 4500], "commercial is never a home"
+
+
 def test_local_rent_falls_back_to_all_sizes_then_to_nothing():
     t = table([advert(1, 2, 5000), advert(2, 2, 6000), advert(3, 2, 7000), advert(4, 3, 9000)])
     assert R.local_rent(KEY, 2, t) == (6000, 3, "2")
@@ -75,6 +85,8 @@ def rent_tiles(ids, rent=5500, beds=2, dev=False):
            '<span title="Bedrooms"><span>{b}</span></span></div>')
     html = "".join(one.format(i=i, p=rent, b=beds) for i in ids)
     if dev:
+        html += ('<div class="js_resultTile"><a href="/to-rent/fleurhof/roodepoort/gauteng/1645/77">x</a>'
+                 '<span class="p24_title">Commercial Property</span><span class="p24_price" content="35000">R</span></div>')
         html += ('<div class="js_resultTile"><a href="/new-developments-to-rent/fleurhof/roodepoort/gauteng/x/1645/6005">x</a>'
                  '<span class="p24_title">Legacy Hill Development</span><span class="p24_priceRange">From R 4 500 To R 6 500</span></div>')
     return f"<html>{html}</html>"
@@ -104,11 +116,11 @@ def test_collect_saves_adverts_and_a_balanced_ledger(tmp_path, areas):
     code, rent_file, runs, site = run(tmp_path, areas, Resp(200, rent_tiles([1, 2, 3], dev=True)))
     assert code == 0
     saved = pd.read_csv(rent_file)
-    assert list(saved.columns) == R.COLUMNS and len(saved) == 3, "the development tile is skipped"
+    assert list(saved.columns) == R.COLUMNS and len(saved) == 3, "development and commercial tiles are skipped"
     assert set(saved["suburb_key"]) == {KEY} and set(saved["rent"]) == {5500} and set(saved["bedrooms"]) == {2}
     rec = runs[-1]
     assert rec["source"] == "property24-rents" and rec["outcome"] == "saved" and rec["balanced"]
-    assert (rec["tiles_seen"], rec["rows_parsed"], rec["rows_parse_failed"], rec["rows_new"]) == (4, 3, 1, 3)
+    assert (rec["tiles_seen"], rec["rows_parsed"], rec["rows_parse_failed"], rec["rows_new"]) == (5, 3, 2, 3)
     assert not any("agent" in c.lower() for c in saved.columns)
     assert all("Second" in (h or {}).get("User-Agent", "Second") for _, h in site.calls)
 
