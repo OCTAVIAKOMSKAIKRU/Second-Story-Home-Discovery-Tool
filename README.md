@@ -31,6 +31,8 @@ All calculations live in [`logic/`](logic/) as pure, tested functions. Every ass
 | Transfer duty | SARS table from April 2025, reported unchanged for 2026/27 | R0 for every listing in this snapshot (all under R1.21m) |
 | First Home Finance | Household income R3,501–R22,000/month | Eligibility flag only; no subsidy amount quoted (sources conflict) |
 | Monthly levies and rates | **User's estimate**: listings don't carry them | Shown as missing when left at 0 |
+| Your rent now | **User's figure** (optional) | Homes whose bond + extras is at or below it are counted and filterable |
+| Local rent | Median **advertised** rent of similar homes (same bedroom band, else all sizes) in the same suburb, from Property24 `/to-rent/` area pages seen in the last 90 days ([`scripts/collect_rents.py`](scripts/collect_rents.py), [`logic/rents.py`](logic/rents.py)) | Shown only with ≥ 3 adverts; adverts, not signed leases; renting carries no levies, rates or maintenance |
 | Rent benchmark | Phase 1 % of price | **Unverified assumption.** Shown labelled; never ranks or colours anything |
 | Not included | Attorney fees, bond registration, moving costs | Stated in the app |
 
@@ -118,7 +120,9 @@ The app reads the committed snapshot, so it doesn't scrape on start. The basemap
 Since 14 Dec 2026 Property24 refuses requests from GitHub's servers (HTTP 503), while the same request from other
 networks gets 200. The nightly scrape therefore runs on a machine we control, and the GitHub workflow is manual-only.
 `scripts/scheduled_scrape.py` runs the workflow's steps: pull, scrape, dashboard smoke test, data check, commit and
-push. Each run's output goes to `logs/` (git-ignored), and the ledger records `runner: local`.
+push. It also collects advertised rents for 5 areas a night (`scripts/collect_rents.py`, into
+`data/rent_listings.csv`; skip with `--no-rents`). A rejected rent run never blocks the listings, but the exit code is
+then 1. Each run's output goes to `logs/` (git-ignored), and the ledger records `runner: local`.
 
 Try it once by hand from the repo folder. `conda run` uses the `homes` env without `conda activate`, so it works in
 PowerShell and in Git Bash (where `conda activate` needs `conda init bash` first):
@@ -152,6 +156,7 @@ must be on and online, and if a push fails, the next run stops at `git pull` unt
 
 - **No Cape Town data yet.** Sourcing is the Phase 3 priority ([docs/DATA_SOURCING.md](docs/DATA_SOURCING.md)).
 - **Live refresh is partial:** the source returns HTTP 503 after the first search page, so each run sees about 22 listings. The history accumulates them, and listings not seen for 7 days are hidden.
+- **Local rent is advertised rent from one portal**, page 1 of each suburb's rental results only, and many suburbs have fewer than 3 rental adverts in a band. Where the sample is too small the app shows no local rent rather than a guess.
 - **Availability is inferred** from search results, not checked on the listing page (those pages refuse automated requests).
 - **Price movement is asking prices only:** each listing's first asking price is kept in `data/listing_history.csv` (`First_Price`, from 13 Dec 2026), so cuts and rises show per suburb as listings are re-seen. This is a negotiation signal, not a valuation or capital growth; those need deeds or Lightstone data.
 - **No camera glide in the Streamlit map:** Streamlit applies a new view without deck.gl's transition (tested 13 Dec 2026), so the map jumps to a selected suburb. The demo glides.

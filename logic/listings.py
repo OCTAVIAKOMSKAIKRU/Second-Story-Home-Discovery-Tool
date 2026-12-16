@@ -7,6 +7,7 @@ from logic import assumptions as A
 from logic.affordability import assess, max_price, rent_benchmark
 from logic.availability import annotate, history_from_legacy, price_moves
 from logic.location import parse_location
+from logic import rents as R
 
 LISTINGS_FILE = "data/property24_listings.csv"
 HISTORY_FILE = "data/listing_history.csv"
@@ -52,10 +53,14 @@ def load(listings_file=LISTINGS_FILE, geocodes_file=GEOCODES_FILE, history_file=
     return annotate(df, now)
 
 
-def with_affordability(df, buyer):
+def with_affordability(df, buyer, rent_table=None):
+    """Each listing's monthly cost for this buyer, beside the advertised rent of similar homes in its suburb
+    (logic/rents.py; rent_table from R.medians) and the buyer's own rent when they gave it."""
     rows = [assess(None if pd.isna(p) else float(p), buyer) for p in df["price"]]
     out = pd.concat([df, pd.DataFrame(rows, index=df.index).drop(columns="price_known")], axis=1)
     out["rent_benchmark"] = [rent_benchmark(p, pr) if pd.notna(p) else None for p, pr in zip(out["price"], out["province"])]
+    out = R.compare(out, rent_table)
+    out["buy_minus_my_rent"] = (out["monthly_total"] - buyer.current_rent).round(2) if buyer.current_rent > 0 else float("nan")
     order = {"comfortable": 0, "stretch": 1, "over": 2, "unknown": 3}
     return out.assign(_o=out["verdict"].map(order)).sort_values(["_o", "monthly_total"]).drop(columns="_o")
 

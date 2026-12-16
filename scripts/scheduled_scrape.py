@@ -8,15 +8,17 @@ User-Agent, robots.txt obeyed, 30-60 s between pages, stop after two refusals (s
 Steps, each must pass before the next:
   1. git pull --ff-only          start from the latest main, never overwrite someone else's commit
   2. run_scrape.py               saves listings only when every gate passes; always appends a ledger record
+  2b. scripts/collect_rents.py   advertised rents for the same areas (skip with --no-rents); a rejected rent run
+                                 never blocks the listings, but makes the exit code 1 so it is noticed
   3. app.py                      the dashboard still loads the data
   4. scripts/check_data.py       data checks before anything is committed
-  5. git commit + push           listings (when saved) and the ledger (always)
+  5. git commit + push           listings and rents (when saved) and the ledger (always)
 
 Usage:
   python scripts/scheduled_scrape.py                 # pull, scrape, check, commit and push
   python scripts/scheduled_scrape.py --no-push       # commit locally only
   python scripts/scheduled_scrape.py --no-git        # scrape and check only, touch no git state
-Exit code: 0 when the scrape saved data, 1 when it was rejected, crashed or a step failed (so a scheduler can flag it).
+Exit code: 0 when the scrape (and the rent run, unless skipped) saved data, 1 when it was rejected, crashed or a step failed (so a scheduler can flag it).
 Run it with the project's Python (the conda env with requirements.txt installed); a preflight step checks this.
 Each run's output also goes to logs/scrape-<UTC time>.log (git-ignored).
 """
@@ -27,7 +29,7 @@ import sys
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_PATHS = ["data/property24_listings.csv", "data/listing_history.csv", "data/scrape_runs.jsonl"]
+DATA_PATHS = ["data/property24_listings.csv", "data/listing_history.csv", "data/rent_listings.csv", "data/scrape_runs.jsonl"]
 LEDGER = os.path.join(ROOT, "data", "scrape_runs.jsonl")
 REQUIRED_MODULES = "bs4, pandas, requests, streamlit"
 # Streamlit prints this line dozens of times when app.py runs outside `streamlit run`; it says itself it is harmless.
@@ -67,6 +69,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--no-push", action="store_true", help="commit locally but do not push")
     ap.add_argument("--no-git", action="store_true", help="do not pull, commit or push")
+    ap.add_argument("--no-rents", action="store_true", help="skip the rent collection step")
     ap.add_argument("--runner", default=os.environ.get("SCRAPE_RUNNER", "local"),
                     help="label recorded in the ledger (default: local)")
     args = ap.parse_args(argv)
@@ -97,6 +100,11 @@ def main(argv=None):
                            "nothing committed")
             return 1
         outcome = "saved" if scrape == 0 else "rejected"
+        rents = "skipped"
+        if not args.no_rents:
+            before = ledger_lines()
+            code = step(log, "rents", [py, "-u", "scripts/collect_rents.py"], env)
+            rents = "saved" if code == 0 else "rejected" if ledger_lines() > before else "crashed"
         for name, cmd in (("dashboard smoke test", [py, "app.py"]), ("data check", [py, "scripts/check_data.py"])):
             if step(log, name, cmd, hide=BARE_MODE_NOISE) != 0:
                 _log_line(log, f"stopped: {name} failed; nothing committed")
@@ -107,7 +115,7 @@ def main(argv=None):
             if step(log, "stage", ["git", "add", "--", *existing]) != 0:
                 return 1
             if subprocess.run(["git", "diff", "--staged", "--quiet"], cwd=ROOT).returncode != 0:
-                msg = f"Update listings {datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ} (scrape {outcome}, {args.runner})"
+                msg = f"Update listings {datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ} (scrape {outcome}, rents {rents}, {args.runner})"
                 if step(log, "commit", ["git", "commit", "-m", msg]) != 0:
                     return 1
                 if not args.no_push and step(log, "push", ["git", "push", "origin", "HEAD:main"]) != 0:
@@ -115,8 +123,8 @@ def main(argv=None):
                     return 1
             else:
                 _log_line(log, "nothing to commit")
-        _log_line(log, f"done: scrape {outcome}; log {os.path.relpath(log_path, ROOT)}")
-    return scrape
+        _log_line(log, f"done: scrape {outcome}, rents {rents}; log {os.path.relpath(log_path, ROOT)}")
+    return scrape or int(rents not in ("saved", "skipped"))
 
 
 if __name__ == "__main__":

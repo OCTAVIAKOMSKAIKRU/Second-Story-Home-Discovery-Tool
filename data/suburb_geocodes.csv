@@ -1,14 +1,14 @@
 suburb_key,suburb,town,province,lat,lon,match,osm_type,precision,rule,status,geocoded_at
-allens-nek|roodepoort|gauteng,Allens Nek,Roodepoort,Gauteng,,,,,,place-v4,not_found,2026-12-16T17:38:23Z
+allens-nek|roodepoort|gauteng,Allens Nek,Roodepoort,Gauteng,,,,,,place-v4,not_found,2026-12-16T18:01:49Z
 amberfield|centurion|gauteng,Amberfield,Centurion,Gauteng,-25.885014,28.132847,"Amberfield, Tshwane Ward 64, City of Tshwane Metropolitan Municipality, Gauteng, 0187, South Africa",suburb,suburb,place-v3,ok,2026-12-13T14:44:39Z
-bedford-gardens|bedfordview|gauteng,Bedford Gardens,Bedfordview,Gauteng,,,,,,place-v4,not_found,2026-12-16T17:38:16Z
+bedford-gardens|bedfordview|gauteng,Bedford Gardens,Bedfordview,Gauteng,,,,,,place-v4,not_found,2026-12-16T18:00:57Z
 bloubosrand|randburg|gauteng,Bloubosrand,Randburg,Gauteng,-26.025833,27.968056,"Bloubosrand, Johannesburg Ward 96, Randburg, City of Johannesburg Metropolitan Municipality, Gauteng, 2164, South Africa",suburb,suburb,place-v2,ok,2026-12-13T13:12:29Z
 boskruin|randburg|gauteng,Boskruin,Randburg,Gauteng,-26.086689,27.951404,"Boskruin, Johannesburg Ward 101, Randburg, City of Johannesburg Metropolitan Municipality, Gauteng, 2199, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:10:54Z
 breaunanda|krugersdorp|gauteng,Breaunanda,Krugersdorp,Gauteng,-26.117222,27.840556,"Breaunanda, Johannesburg Ward 83, Roodepoort, City of Johannesburg Metropolitan Municipality, Gauteng, 1724, South Africa",suburb,suburb,place-v4,ok,2026-12-13T15:59:52Z
 celtisdal|centurion|gauteng,Celtisdal,Centurion,Gauteng,-25.871117,28.129667,"Celtisdal, Tshwane Ward 70, Pretoria, City of Tshwane Metropolitan Municipality, Gauteng, 0014, South Africa",suburb,suburb,place-v3,ok,2026-12-13T15:13:27Z
 constantia-kloof|roodepoort|gauteng,Constantia Kloof,Roodepoort,Gauteng,-26.144722,27.909722,"Constantia Kloof, Johannesburg Ward 85, Roodepoort, City of Johannesburg Metropolitan Municipality, Gauteng, 1709, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:10:26Z
 darrenwood|randburg|gauteng,Darrenwood,Randburg,Gauteng,-26.126667,27.986111,"Darrenwood, Johannesburg Ward 99, Randburg, City of Johannesburg Metropolitan Municipality, Gauteng, 2104, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:11:04Z
-die-hoewes|centurion|gauteng,Die Hoewes,Centurion,Gauteng,,,,,,place-v4,not_found,2026-12-16T17:38:25Z
+die-hoewes|centurion|gauteng,Die Hoewes,Centurion,Gauteng,,,,,,place-v4,not_found,2026-12-16T18:02:07Z
 discovery|roodepoort|gauteng,Discovery,Roodepoort,Gauteng,-26.160556,27.8925,"Discovery, Johannesburg Ward 84, Roodepoort, City of Johannesburg Metropolitan Municipality, Gauteng, 2191, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:10:46Z
 ferndale|randburg|gauteng,Ferndale,Randburg,Gauteng,-26.084722,27.989444,"Ferndale, Johannesburg Ward 104, Randburg, City of Johannesburg Metropolitan Municipality, Gauteng, 2194, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:10:01Z
 fleurhof|roodepoort|gauteng,Fleurhof,Roodepoort,Gauteng,-26.198611,27.915833,"Fleurhof, Johannesburg Ward 70, Johannesburg, City of Johannesburg Metropolitan Municipality, Gauteng, 2001, South Africa",suburb,suburb,place-v3,ok,2026-12-13T13:30:01Z
@@ -18,14 +18,14 @@ groblerpark|roodepoort|gauteng,Groblerpark,Roodepoort,Gauteng,-26.141111,27.8555
 hamberg|roodepoort|gauteng,Hamberg,Roodepoort,Gauteng,-26.170201,27.890271,"Hamberg, Johannesburg Ward 84, Roodepoort, City of Johannesburg Metropolitan Municipality, Gauteng, 1710, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:10:30Z
 helderkruin|roodepoort|gauteng,Helderkruin,Roodepoort,Gauteng,-26.126944,27.866944,"Helderkruin, Johannesburg Ward 85, Roodepoort, City of Johannesburg Metropolitan Municipality, Gauteng, 1724, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:11:08Z
 honeydew|roodepoort|gauteng,Honeydew,Roodepoort,Gauteng,-26.078839,27.925302,"Honeydew, Roodepoort, City of Johannesburg Metropolitan Municipality, Gauteng, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:10:58Z
-honeypark|roodepoort|gauteng,Honeypark,Roodepoort,Gauteng,,,,,,place-v4,not_found,2026-12-16T17:38:14Z
-hoogland|randburg|gauteng,Hoogland,Randburg,Gauteng,,,,,,place-v4,not_found,2026-12-16T17:38:36Z
+honeypark|roodepoort|gauteng,Honeypark,Roodepoort,Gauteng,,,,,,place-v4,not_found,2026-12-16T18:00:39Z
+hoogland|randburg|gauteng,Hoogland,Randburg,Gauteng,,,,,,place-v4,not_found,2026-12-16T18:02:15Z
 horizon-view|roodepoort|gauteng,Horizon View,Roodepoort,Gauteng,-26.144167,27.8675,"Horizon View, Johannesburg Ward 84, Roodepoort, City of Johannesburg Metropolitan Municipality, Gauteng, 1850, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:11:01Z
 jackal-creek-golf-estate|randburg|gauteng,Jackal Creek Golf Estate,Randburg,Gauteng,-26.056773,27.920743,"Jackal Creek Golf Estate, Johannesburg Ward 114, Roodepoort, City of Johannesburg Metropolitan Municipality, Gauteng, South Africa",residential,suburb,place-v4,ok,2026-12-13T15:59:30Z
 kensington-b|randburg|gauteng,Kensington B,Randburg,Gauteng,-26.08,28.005556,"Kensington B, Johannesburg Ward 104, Randburg, City of Johannesburg Metropolitan Municipality, Gauteng, 2194, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:10:33Z
-kosmosdal|centurion|gauteng,Kosmosdal,Centurion,Gauteng,,,,,,place-v4,not_found,2026-12-16T17:38:27Z
+kosmosdal|centurion|gauteng,Kosmosdal,Centurion,Gauteng,,,,,,place-v4,not_found,2026-12-16T18:02:09Z
 krugersdorp-north|krugersdorp|gauteng,Krugersdorp North,Krugersdorp,Gauteng,-26.095556,27.775556,"Krugersdorp, Mogale City Local Municipality, West Rand District Municipality, Gauteng, 1733, South Africa",city,parent area,place-v4,ok,2026-12-13T15:59:48Z
-laser-park|roodepoort|gauteng,Laser Park,Roodepoort,Gauteng,,,,,,place-v4,not_found,2026-12-16T17:38:08Z
+laser-park|roodepoort|gauteng,Laser Park,Roodepoort,Gauteng,,,,,,place-v4,not_found,2026-12-16T18:00:31Z
 linden|randburg|gauteng,Linden,Randburg,Gauteng,-26.131944,27.993333,"Linden, Johannesburg Ward 99, Randburg, City of Johannesburg Metropolitan Municipality, Gauteng, 2104, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:10:12Z
 lindhaven|roodepoort|gauteng,Lindhaven,Roodepoort,Gauteng,-26.143056,27.851389,"Lindhaven, Johannesburg Ward 71, Roodepoort, City of Johannesburg Metropolitan Municipality, Gauteng, 1725, South Africa",suburb,suburb,place-v2,ok,2026-12-13T13:12:19Z
 little-falls|roodepoort|gauteng,Little Falls,Roodepoort,Gauteng,-26.116389,27.889444,"Little Falls, Johannesburg Ward 97, Roodepoort, City of Johannesburg Metropolitan Municipality, Gauteng, South Africa",suburb,suburb,place-v2,ok,2026-12-13T13:12:14Z
@@ -45,18 +45,18 @@ randpark-ridge|randburg|gauteng,Randpark Ridge,Randburg,Gauteng,-26.100833,27.95
 rembrandt-park|johannesburg|gauteng,Rembrandt Park,Johannesburg,Gauteng,-26.123611,28.128611,"Rembrandtpark, Johannesburg Ward 81, Sandton, City of Johannesburg Metropolitan Municipality, Gauteng, 1616, South Africa",suburb,suburb,place-v4,ok,2026-12-13T16:00:24Z
 roodepoort-west|roodepoort|gauteng,Roodepoort West,Roodepoort,Gauteng,-26.156663,27.885565,"Roodepoort, City of Johannesburg Metropolitan Municipality, Gauteng, South Africa",city,parent area,place-v4,ok,2026-12-13T16:00:04Z
 rooihuiskraal-north|centurion|gauteng,Rooihuiskraal North,Centurion,Gauteng,-25.893333,28.151389,"Rooihuiskraal, Tshwane Ward 64, Golden Fields Estate, City of Tshwane Metropolitan Municipality, Gauteng, 0154, South Africa",suburb,parent area,place-v4,ok,2026-12-13T15:59:39Z
-ruimsig|roodepoort|gauteng,Ruimsig,Roodepoort,Gauteng,,,,,,place-v4,not_found,2026-12-16T17:38:33Z
+ruimsig|roodepoort|gauteng,Ruimsig,Roodepoort,Gauteng,,,,,,place-v4,not_found,2026-12-16T18:02:10Z
 sharonlea|randburg|gauteng,Sharonlea,Randburg,Gauteng,-26.064167,27.965556,"Sharonlea, Johannesburg Ward 101, Randburg, City of Johannesburg Metropolitan Municipality, Gauteng, 2158, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:10:25Z
 silverfields|krugersdorp|gauteng,Silverfields,Krugersdorp,Gauteng,-26.120556,27.824167,"Silverfields, Mogale City Ward 18, Krugersdorp, Mogale City Local Municipality, West Rand District Municipality, Gauteng, 2170, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:11:05Z
 sonneglans|randburg|gauteng,Sonneglans,Randburg,Gauteng,-26.071667,27.968056,"Sonneglans, Johannesburg Ward 101, Randburg, City of Johannesburg Metropolitan Municipality, Gauteng, 2154, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:10:15Z
-summerfields-estate|centurion|gauteng,Summerfields Estate,Centurion,Gauteng,,,,,,place-v4,not_found,2026-12-16T17:38:34Z
+summerfields-estate|centurion|gauteng,Summerfields Estate,Centurion,Gauteng,,,,,,place-v4,not_found,2026-12-16T18:02:13Z
 sundowner|randburg|gauteng,Sundowner,Randburg,Gauteng,-26.075556,27.937222,"Sundowner, Johannesburg Ward 114, Randburg, City of Johannesburg Metropolitan Municipality, Gauteng, 2169, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:10:41Z
 tshepisong|krugersdorp|gauteng,Tshepisong,Krugersdorp,Gauteng,-26.190102,27.80339,"Tshepisong, City of Johannesburg Metropolitan Municipality, Gauteng, 1753, South Africa",town,suburb,place-v4,ok,2026-12-13T16:00:28Z
 weltevreden-park|roodepoort|gauteng,Weltevreden Park,Roodepoort,Gauteng,-26.123611,27.933056,"Weltevredenpark, Roodepoort, City of Johannesburg Metropolitan Municipality, Gauteng, 1715, South Africa",suburb,suburb,place-v4,ok,2026-12-13T16:00:19Z
 wierda-park|centurion|gauteng,Wierda Park,Centurion,Gauteng,-25.860278,28.146667,"Wierdapark, Tshwane Ward 70, Simarlo AH, City of Tshwane Metropolitan Municipality, Gauteng, 0014, South Africa",suburb,suburb,place-v4,ok,2026-12-13T15:59:28Z
-willowbrook|roodepoort|gauteng,Willowbrook,Roodepoort,Gauteng,,,,,,place-v4,not_found,2026-12-16T17:38:21Z
+willowbrook|roodepoort|gauteng,Willowbrook,Roodepoort,Gauteng,,,,,,place-v4,not_found,2026-12-16T18:01:01Z
 wilro-park|roodepoort|gauteng,Wilro Park,Roodepoort,Gauteng,-26.114444,27.858333,"Wilropark, Johannesburg Ward 83, Roodepoort, City of Johannesburg Metropolitan Municipality, Gauteng, 1724, South Africa",suburb,suburb,place-v4,ok,2026-12-13T15:59:55Z
 windsor-east|randburg|gauteng,Windsor East,Randburg,Gauteng,-26.117778,27.978333,"Windsor East, Johannesburg Ward 98, Randburg, City of Johannesburg Metropolitan Municipality, Gauteng, 2118, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:10:23Z
 windsor-west|randburg|gauteng,Windsor West,Randburg,Gauteng,-26.121389,27.964722,"Windsor West, Johannesburg Ward 98, Randburg, City of Johannesburg Metropolitan Municipality, Gauteng, 2118, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:10:24Z
-zandspruit|randburg|gauteng,Zandspruit,Randburg,Gauteng,,,,,,place-v4,not_found,2026-12-16T17:38:18Z
+zandspruit|randburg|gauteng,Zandspruit,Randburg,Gauteng,,,,,,place-v4,not_found,2026-12-16T18:00:58Z
 zwartkop|centurion|gauteng,Zwartkop,Centurion,Gauteng,-25.867222,28.176389,"Zwartkop, Tshwane Ward 78, Centurion, City of Tshwane Metropolitan Municipality, Gauteng, 0001, South Africa",suburb,suburb,place-v2,ok,2026-12-13T12:11:00Z
