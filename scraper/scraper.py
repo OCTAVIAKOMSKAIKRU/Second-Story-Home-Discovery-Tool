@@ -92,20 +92,8 @@ class Property24Scraper:
                 else:
                     price = parse_price(price_elem.get_text(" ", strip=False))
 
-            # --- 4. AGENCY / AGENT ---
-            agent_name = "N/A"
-            agent_elem = item.select_one(".p24_brandingAgentName")
-            if agent_elem:
-                agent_name = agent_elem.text.strip()
-            else:
-                # Check for Agency Logo Alt text or Meta name
-                agency_img = item.select_one(".p24_branding img")
-                if agency_img and agency_img.get("alt"):
-                    agent_name = agency_img.get("alt").strip()
-                else:
-                    meta_agency = item.select_one('meta[itemprop="name"]')
-                    if meta_agency:
-                        agent_name = meta_agency.get("content").strip()
+            # --- 4. AGENT: not collected. Agent names are personal information (POPIA) and no feature
+            # uses them; buyers contact the agent on the listing page (docs/DATA_SOURCING.md).
 
             # --- 5. RESILIENCE & CITY ---
             listing_text = item.get_text(" ", strip=True).lower()
@@ -136,7 +124,6 @@ class Property24Scraper:
                 "Parking": parking,
                 "Power_Resilient": resilient,
                 "No_Transfer_Duty": duty_free,
-                "Agent": agent_name,
                 "URL": url,
                 "Listing_Status": status,
                 "Price_Reduced": reduced,
