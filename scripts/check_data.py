@@ -24,12 +24,12 @@ MARKERS = ("<<<<<<< ", "=======", ">>>>>>> ")
 UNIQUE = {  # file -> column that identifies a row
     "area_profile.csv": "suburb_key", "suburb_geocodes.csv": "suburb_key", "suburb_overrides.csv": "suburb_key",
     "listing_history.csv": "listing_id", "gautrain_stations.csv": "name", "property24_listings.csv": "URL",
-    "drive_times.csv": "suburb_key",
+    "drive_times.csv": "suburb_key", "rent_listings.csv": "listing_id",
 }
 TIMESTAMPS = {
     "area_profile.csv": ["computed_at"], "suburb_geocodes.csv": ["geocoded_at"],
     "listing_history.csv": ["first_seen", "last_seen", "Scraped_At"], "property24_listings.csv": ["Scraped_At"],
-    "drive_times.csv": ["computed_at"],
+    "drive_times.csv": ["computed_at"], "rent_listings.csv": ["first_seen", "last_seen"],
 }
 DISTANCE_TOLERANCE_KM = 0.2  # area_profile rounds to 0.1 km
 

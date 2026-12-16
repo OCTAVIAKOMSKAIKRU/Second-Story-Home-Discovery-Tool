@@ -30,6 +30,14 @@ The mission is Cape Town. The data is Gauteng, and the source is pushing back. P
 
 `data/listing_history.csv` keeps every listing ever seen with `first_seen`, `last_seen` and `times_seen`. Rows are never deleted: a listing that leaves the results ages out of view on its own.
 
+### Local rent (added 16 Dec 2026)
+
+Property24's rental area pages (`/to-rent/<suburb>/<town>/gauteng/<id>`) are allowed by robots.txt, which disallows
+only `/to-rent/advanced-search` (checked 16 Dec 2026). `scripts/collect_rents.py` reads page 1 of each suburb's rental
+results with the same polite fetcher and records per advert: path, suburb, title, bedrooms, rent and when it was seen.
+No agent or agency names. Development tiles (a price range) are skipped. The app shows the median of adverts seen in
+the last 90 days, by bedroom band, only where at least 3 adverts exist. These are asking rents, not leases.
+
 ### Area profile: commute, services, and why safety is not scored yet
 
 | Signal | Source | Status |
