@@ -71,22 +71,22 @@ def r0(v):
 
 
 @st.cache_data(show_spinner=False)
-def _load(_stamp):
+def _load(stamp):
     return load()
 
 
 @st.cache_data(show_spinner=False)
-def _profile(_stamp):
+def _profile(stamp):
     return AR.load_profile()
 
 
 @st.cache_data(show_spinner=False)
-def _stations(_stamp):
+def _stations(stamp):
     return AR.load_stations()
 
 
 @st.cache_data(show_spinner=False)
-def _shapes(_stamp):
+def _shapes(stamp):
     return AR.load_shapes()
 
 
