@@ -51,7 +51,7 @@ def test_scraper_splits_concatenated_price():
 
 def _snapshot(n=30, **over):
     df = pd.DataFrame(dict(Title="t", Price=500_000, Suburb="S", City="C", Bedrooms=2.0, Bathrooms=1.0, Parking=1.0,
-                           Power_Resilient="No", No_Transfer_Duty="No", Agent="A", URL="u"), index=range(n))
+                           Power_Resilient="No", No_Transfer_Duty="No", URL="u"), index=range(n))
     for k, v in over.items():
         df[k] = v
     return df
@@ -69,7 +69,7 @@ def test_validation_catches_prices_outside_the_search_band():
     import pandas as pd
     from logic.validation import validate
     base = dict(Title="t", Suburb="Fleurhof", City="Roodepoort", Bedrooms=2, Bathrooms=1, Parking=1,
-                Power_Resilient="No", No_Transfer_Duty="No", Agent="a", URL="https://www.property24.com/x")
+                Power_Resilient="No", No_Transfer_Duty="No", URL="https://www.property24.com/x")
     good = pd.DataFrame([{**base, "Price": 450_000}] * 25)
     glued = pd.DataFrame([{**base, "Price": 4_500_002}] * 25)   # a digit glued onto R450 000
     assert validate(good, (300_000, 700_000)) == []

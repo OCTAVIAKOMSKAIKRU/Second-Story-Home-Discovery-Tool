@@ -3,7 +3,7 @@ from logic import assumptions as A
 
 REQUIRED_COLUMNS = [
     "Title", "Price", "Suburb", "City", "Bedrooms", "Bathrooms", "Parking",
-    "Power_Resilient", "No_Transfer_Duty", "Agent", "URL",
+    "Power_Resilient", "No_Transfer_Duty", "URL",
 ]
 MIN_ROWS = 20                 # fewer listings than this means the page layout or access broke
 MAX_BAD_PRICE_SHARE = 0.25    # share of rows with an unusable price we tolerate
