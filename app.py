@@ -22,6 +22,7 @@ if _found < MIN_STREAMLIT:
 
 from logic import assumptions as A  # noqa: E402  (after the version check, on purpose)
 from logic import area as AR
+from logic import rents as RENTS
 from logic.affordability import Buyer, first_home_finance_band, max_price
 from logic.availability import RECENT_DAYS, shown_by_default
 from logic.geo import neighbours
@@ -70,27 +71,33 @@ def r0(v):
 
 
 @st.cache_data(show_spinner=False)
-def _load(_stamp):
+def _load(stamp):
     return load()
 
 
 @st.cache_data(show_spinner=False)
-def _profile(_stamp):
+def _profile(stamp):
     return AR.load_profile()
 
 
 @st.cache_data(show_spinner=False)
-def _stations(_stamp):
+def _stations(stamp):
     return AR.load_stations()
 
 
 @st.cache_data(show_spinner=False)
-def _shapes(_stamp):
+def _shapes(stamp):
     return AR.load_shapes()
 
 
+@st.cache_data(show_spinner=False)
+def _rents(stamp):
+    return RENTS.medians(RENTS.load())
+
+
 def _stamp():
-    files = (LISTINGS_FILE, HISTORY_FILE, GEOCODES_FILE, AR.AREA_FILE, AR.STATIONS_FILE, AR.SHAPES_FILE, AR.DRIVE_FILE)
+    files = (LISTINGS_FILE, HISTORY_FILE, GEOCODES_FILE, AR.AREA_FILE, AR.STATIONS_FILE, AR.SHAPES_FILE, AR.DRIVE_FILE,
+             RENTS.RENT_FILE)
     return tuple(os.path.getmtime(f) if os.path.exists(f) else 0 for f in files)
 
 
@@ -107,7 +114,8 @@ current = shown_by_default(everything)
 # The availability guardrail: by default a buyer only sees listings seen for sale in the last RECENT_DAYS.
 listings = everything if st.session_state.include_old else everything[current]
 buyer = st.session_state.buyer
-ranked = with_affordability(listings, buyer) if buyer and len(listings) else None
+rent_table = _rents(_stamp())
+ranked = with_affordability(listings, buyer, rent_table) if buyer and len(listings) else None
 areas = AR.attach(suburbs(listings, buyer), _profile(_stamp())) if buyer and len(listings) else None
 hub = st.session_state.work_hub
 
@@ -130,6 +138,9 @@ with st.sidebar:
             f"- **Comfortable** ≤ {A.COMFORTABLE_SHARE:.0%}, **stretch** ≤ {A.MAX_SHARE:.0%} of gross income, the common bank guideline. Banks run their own checks.\n"
             f"- **Transfer duty**: {A.TRANSFER_DUTY_SOURCE}.\n"
             "- **Not included**: transfer and bond attorney fees, bond registration, moving costs.\n"
+            f"- **Local rent**: the median advertised rent of similar homes (same bedroom band, else all sizes) in the same suburb, "
+            f"from Property24 rental adverts seen in the last {RENTS.MAX_AGE_DAYS} days. Shown only with at least {RENTS.MIN_SAMPLE} adverts. "
+            "Advertised rents, not signed leases, and renting carries no levies, rates or maintenance, so compare like with like.\n"
             "- **Rent benchmark**: an unverified assumption carried from Phase 1. It never ranks or colours anything.\n\n"
             "General information, not financial advice.")
 
@@ -218,7 +229,14 @@ def preview(lid):
         st.markdown(
             f"| | |\n|---|---:|\n| Bond repayment ({buyer.rate_pct}%, {buyer.term_years} years) | {r0(r['repayment'])} |\n"
             f"| Your monthly extras | {r0(buyer.monthly_extras)} |\n| Transfer duty | {r0(r['transfer_duty'])} |\n"
-            f"| Cash upfront (deposit + duty) | {r0(r['upfront_cash'])} |\n| Income that keeps it under {A.MAX_SHARE:.0%} | {r0(r['income_needed'])} |")
+            f"| Cash upfront (deposit + duty) | {r0(r['upfront_cash'])} |\n| Income that keeps it under {A.MAX_SHARE:.0%} | {r0(r['income_needed'])} |"
+            + (f"\n| Similar homes here rent for (median, {RENTS.band_label(r['rent_band'])}, {int(r['rent_n'])} adverts) | {r0(r['rent_local'])} |"
+               if pd.notna(r.get("rent_local")) else "")
+            + (f"\n| Your rent now | {r0(buyer.current_rent)} |" if buyer.current_rent > 0 else ""))
+        if pd.notna(r.get("rent_local")):
+            gap = r["buy_minus_rent"]
+            note(f"Buying costs about <b>{r0(abs(gap))} {'less' if gap <= 0 else 'more'}</b> a month than renting a similar home here. "
+                 "Renting has no levies, rates or maintenance; buying builds equity. General information, not financial advice.")
     st.markdown("**Before you contact the agent:** ask whether it is still available, the levy and rates figures, "
                 "and whether any offers are on the table.")
     shortlisted = lid in st.session_state.shortlist
@@ -287,7 +305,10 @@ with t_budget:
         income = c1.number_input("Gross monthly income (R)", min_value=0, step=1000, value=int(b.gross_income) or None,
                                  placeholder="e.g. 25 000", help="Before tax. Add a partner's income if you are buying together.")
         deposit = c2.number_input("Deposit you have saved (R)", min_value=0, step=5000, value=int(b.deposit))
-        extras = st.number_input("Monthly levies, rates and insurance (R, your estimate)", min_value=0, step=100, value=int(b.monthly_extras),
+        c3, c4 = st.columns(2)
+        rent_now = c4.number_input("What you pay in rent now (R, optional)", min_value=0, step=500, value=int(b.current_rent),
+                                   help="We show which homes would cost you no more each month than renting does today.")
+        extras = c3.number_input("Monthly levies, rates and insurance (R, your estimate)", min_value=0, step=100, value=int(b.monthly_extras),
                                  help="Listings do not show these. For a sectional-title flat, ask the agent for the levy and rates figures.")
         work = st.selectbox("Where will you work?", [AR.REMOTE] + AR.HUBS,
                             index=([AR.REMOTE] + AR.HUBS).index(st.session_state.work_hub or AR.REMOTE),
@@ -303,10 +324,11 @@ with t_budget:
         if not income:
             st.error("Enter your gross monthly income to continue.")
         else:
-            nb = Buyer(gross_income=float(income), deposit=float(deposit), monthly_extras=float(extras), rate_pct=float(rate), term_years=int(term))
+            nb = Buyer(gross_income=float(income), deposit=float(deposit), monthly_extras=float(extras), rate_pct=float(rate), term_years=int(term),
+                       current_rent=float(rent_now or 0))
             st.session_state.buyer = nb
             st.session_state.work_hub = None if work == AR.REMOTE else work
-            n = int((with_affordability(listings, nb)["verdict"].isin(["comfortable", "stretch"])).sum()) if len(listings) else 0
+            n = int((with_affordability(listings, nb, rent_table)["verdict"].isin(["comfortable", "stretch"])).sum()) if len(listings) else 0
             done(f"{n} homes fit within your ceiling of {r0(max_price(nb))}.", DISCOVER)
     if buyer and ranked is not None:
         counts = ranked["verdict"].value_counts().reindex(["comfortable", "stretch", "over", "unknown"], fill_value=0).astype(int).to_dict()
@@ -316,6 +338,16 @@ with t_budget:
                  f"R{A.FHF_MIN_INCOME:,}–R{A.FHF_MAX_INCOME:,} a month as a household. It can go towards your deposit or reduce the loan. "
                  "Other conditions apply (citizenship or permanent residence, no previous housing subsidy, bond finance). "
                  f"{A.FHF_SOURCE}. Not included in the figures above.")
+        priced = ranked[ranked["verdict"] != "unknown"]
+        vs_local = priced.dropna(subset=["rent_local"])
+        if len(vs_local):
+            n_le = int((vs_local["buy_minus_rent"] <= 0).sum())
+            note(f"<b>Buy or rent?</b> {n_le} of the {len(vs_local)} priced homes we can compare cost you no more a month than "
+                 "similar homes in the same suburb are advertised to rent for. Filter for them in step 3.")
+        if buyer.current_rent > 0:
+            n_mine = int((priced["buy_minus_my_rent"] <= 0).sum())
+            note(f"<b>{n_mine} homes</b> would cost no more each month than the {r0(buyer.current_rent)} rent you pay now "
+                 "(bond plus your extras, before maintenance).")
         if buyer.monthly_extras == 0:
             note("You have not added levies, rates or insurance. Monthly costs below are the bond only, so they read low.")
 
@@ -429,14 +461,22 @@ with t_compare:
         empty("No listings seen recently. Include older listings above to see the last snapshot.")
     else:
         names = areas.set_index("suburb_key")
-        f1, f2, f3 = st.columns([2, 2, 1])
+        f1, f2, f3, f4 = st.columns([2, 2, 1, 1])
         picked = f1.multiselect("Suburbs", names.index.tolist(), key="f_suburbs", placeholder="All suburbs",
                                 format_func=lambda k: f"{names.loc[k, 'suburb']} ({names.loc[k, 'town']})")
         verdicts = f2.pills("Show", ["comfortable", "stretch", "over", "unknown"], selection_mode="multi", default=["comfortable", "stretch"],
                             format_func={"comfortable": "Comfortable", "stretch": "Stretch", "over": "Over budget", "unknown": "Price on request"}.get,
                             key="f_verdicts")
         beds = f3.selectbox("Min. bedrooms", [0, 1, 2, 3], format_func=lambda n: "Any" if n == 0 else f"{n}+", key="f_beds")
+        rent_opts = ["any", "local"] + (["mine"] if buyer.current_rent > 0 else [])
+        vs_rent = f4.selectbox("Against rent", rent_opts, key="f_rent",
+                               format_func={"any": "Any", "local": "≤ local rent", "mine": "≤ my rent"}.get,
+                               help="Local rent: the median advertised rent of similar homes in the same suburb.")
         view = ranked
+        if vs_rent == "local":
+            view = view[view["buy_minus_rent"] <= 0]
+        elif vs_rent == "mine":
+            view = view[view["buy_minus_my_rent"] <= 0]
         if picked:
             view = view[view["suburb_key"].isin(picked)]
         if verdicts:
@@ -459,7 +499,7 @@ with t_short:
         mine = ranked[ranked["listing_id"].isin(sl)]
         handle(cards(mine, buyer, set(sl), key="cards_short", animate=False))
         out = mine[["Title", "suburb", "town", "price", "monthly_total", "share", "verdict", "transfer_duty", "upfront_cash",
-                    "income_needed", "availability", "last_seen", "URL"]].copy()
+                    "income_needed", "rent_local", "rent_n", "availability", "last_seen", "URL"]].copy()
         out["assumptions"] = f"rate {buyer.rate_pct}% / {buyer.term_years}y, extras R{buyer.monthly_extras:.0f}/m, deposit R{buyer.deposit:.0f}"
         st.download_button("Download shortlist (CSV)", out.to_csv(index=False).encode(), "second-story-shortlist.csv", "text/csv")
         st.markdown("#### Before you make an offer")

@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from logic import assumptions as A
+from logic import rents as RENTS
 
 _WEB = os.path.join(os.path.dirname(__file__), "web")
 _SAFE_URL = "https://www.property24.com/"
@@ -63,6 +64,10 @@ def cards(df, buyer, shortlist, key="cards", animate=True, on_toggle=None):
             income_needed=_num(r.get("income_needed")), deposit_gap=_num(r.get("deposit_gap")) or 0,
             transfer_duty=_num(r.get("transfer_duty")), upfront_cash=_num(r.get("upfront_cash")),
             total_interest=_num(r.get("total_interest")), rent_benchmark=_num(r.get("rent_benchmark")),
+            rent_local=_num(r.get("rent_local")), rent_n=int(r.get("rent_n") or 0),
+            rent_band=RENTS.band_label(r["rent_band"]) if isinstance(r.get("rent_band"), str) else None,
+            buy_minus_rent=_num(r.get("buy_minus_rent")),
+            my_rent=buyer.current_rent or None, buy_minus_my_rent=_num(r.get("buy_minus_my_rent")),
             kw_power=r["Power_Resilient"] == "Yes", url=url, shortlisted=r["listing_id"] in shortlist,
             availability=r.get("availability", "stale"), seen=seen_label(r.get("last_seen_at")),
             reduced=r.get("Price_Reduced") == "Yes",

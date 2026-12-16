@@ -11,6 +11,7 @@ class Buyer:
     monthly_extras: float = 0.0  # levies, rates, insurance the listing data does not carry
     rate_pct: float = A.DEFAULT_PRIME_RATE_PCT
     term_years: int = A.DEFAULT_TERM_YEARS
+    current_rent: float = 0.0    # what the household pays in rent now, rand a month; 0 when not given
 
 
 def monthly_repayment(principal, rate_pct, years):

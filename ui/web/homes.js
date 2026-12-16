@@ -42,7 +42,7 @@ export default function (component) {
     const known = r.verdict !== 'unknown';
     const facts = [r.beds ? `${r.beds} bed` : null, r.baths ? `${r.baths} bath` : null, r.parking ? `${r.parking} parking` : null].filter(Boolean).join(' · ');
     return `<article class="card ${r.verdict}" data-id="${esc(r.id)}">
-      <header><span class="chip ${r.verdict}">${LBL[r.verdict]}</span>${r.availability === 'stale' || r.availability === 'sold' ? '<span class="chip gone">Likely gone</span>' : ''}${r.availability === 'under_offer' ? '<span class="chip offer">Under offer</span>' : ''}${r.reduced ? '<span class="tag">Price reduced</span>' : ''}${r.kw_power ? '<span class="tag" title="The listing text mentions solar, inverter, backup or battery. Not verified.">Mentions backup power</span>' : ''}</header>
+      <header><span class="chip ${r.verdict}">${LBL[r.verdict]}</span>${r.availability === 'stale' || r.availability === 'sold' ? '<span class="chip gone">Likely gone</span>' : ''}${r.availability === 'under_offer' ? '<span class="chip offer">Under offer</span>' : ''}${r.reduced ? '<span class="tag">Price reduced</span>' : ''}${r.rent_local && r.buy_minus_rent <= 0 ? `<span class="tag" title="Median advertised rent of ${r.rent_n} similar homes (${esc(r.rent_band)}) in this suburb.">≤ local rent</span>` : ''}${r.kw_power ? '<span class="tag" title="The listing text mentions solar, inverter, backup or battery. Not verified.">Mentions backup power</span>' : ''}</header>
       <p class="seen ${r.availability}"><i aria-hidden="true"></i>${esc(seenText(r))}</p>
       <h3>${esc(r.title)}</h3><p class="where">${esc(r.suburb || 'Suburb unknown')}${r.town ? ', ' + esc(r.town) : ''}${facts ? ' · ' + esc(facts) : ''}</p>
       <div class="nums"><div><span>Price</span><b>${known ? R0(r.price) : '—'}</b></div>
@@ -57,6 +57,9 @@ export default function (component) {
         <dt>Income that keeps it under ${pct(data.max)}</dt><dd>${R0(r.income_needed)}</dd>
         ${r.deposit_gap > 0 ? `<dt>Extra deposit to get there</dt><dd>${R0(r.deposit_gap)}</dd>` : ''}
         <dt>Interest over the term</dt><dd>${R0(r.total_interest)}</dd>
+        ${r.rent_local ? `<dt>Similar homes here rent for <em>median, ${esc(r.rent_band)}, ${r.rent_n} adverts</em></dt><dd>${R0(r.rent_local)}</dd>
+        <dt>Buying vs that rent, a month</dt><dd>${r.buy_minus_rent <= 0 ? R0(-r.buy_minus_rent) + ' less' : R0(r.buy_minus_rent) + ' more'}</dd>` : ''}
+        ${r.my_rent ? `<dt>Vs the ${R0(r.my_rent)} rent you pay now</dt><dd>${r.buy_minus_my_rent <= 0 ? R0(-r.buy_minus_my_rent) + ' less' : R0(r.buy_minus_my_rent) + ' more'}</dd>` : ''}
         <dt>Rent benchmark <em>assumption</em></dt><dd>${R0(r.rent_benchmark)}</dd></dl>` : ''}
       <footer><button type="button" class="sl" data-sl="${esc(r.id)}" aria-pressed="${r.shortlisted}">${r.shortlisted ? 'Shortlisted ✓' : 'Shortlist'}</button>
         <button type="button" class="pv" data-pv="${esc(r.id)}">Preview</button></footer></article>`;
