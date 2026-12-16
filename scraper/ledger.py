@@ -47,6 +47,7 @@ class RunLedger:
     started_at: str
     search_url: str
     parser_version: str = PARSER_VERSION
+    runner: str = ""                                # where the run executed: github, local, container (SCRAPE_RUNNER)
     config: dict = field(default_factory=dict)
     pages: list = field(default_factory=list)       # PageRecord, in the order they were planned
     stop_reason: str = ""

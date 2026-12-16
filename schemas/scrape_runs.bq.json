@@ -4,6 +4,7 @@
   {"name": "started_at", "type": "TIMESTAMP", "mode": "REQUIRED", "description": "UTC; partition column"},
   {"name": "finished_at", "type": "TIMESTAMP", "mode": "NULLABLE"},
   {"name": "search_url", "type": "STRING", "mode": "NULLABLE"},
+  {"name": "runner", "type": "STRING", "mode": "NULLABLE", "description": "where the run executed: github, local or container"},
   {"name": "parser_version", "type": "STRING", "mode": "REQUIRED"},
   {"name": "config", "type": "JSON", "mode": "NULLABLE", "description": "FetchConfig in force for this run"},
   {"name": "pages", "type": "RECORD", "mode": "REPEATED", "description": "one entry per planned page, in order", "fields": [

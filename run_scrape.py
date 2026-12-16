@@ -92,6 +92,12 @@ def plan_pages(n_areas, env=None, today=None):
     return [(first + i) % n_areas + 1 for i in range(min(k, n_areas))]
 
 
+def runner(env=None):
+    """Where this run executes, for the ledger. GitHub's servers are refused by Property24 (checked 16 Dec 2026)."""
+    env = os.environ if env is None else env
+    return env.get("SCRAPE_RUNNER") or ("github" if env.get("GITHUB_ACTIONS") == "true" else "local")
+
+
 def main(fetcher=None, env=None, ledger_path=None, areas_path=None):
     ledger_path = ledger_path or L.LEDGER_FILE
     fetcher = fetcher or PoliteFetcher(FetchConfig.from_env(env))
@@ -99,6 +105,7 @@ def main(fetcher=None, env=None, ledger_path=None, areas_path=None):
     pages = plan_pages(len(areas), env)
     run = L.RunLedger.start("property24", f"{SITE} area pages ({AREAS_FILE}, {len(areas)} areas, {PRICE_FILTER})",
                             fetcher.config.as_dict())
+    run.runner = runner(env)
     log.info("run %s: areas %s, %.0f-%.0f s apart", run.run_id, pages, fetcher.config.delay_min_s, fetcher.config.delay_max_s)
     outcome = "error"
     try:
