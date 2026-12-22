@@ -1,7 +1,8 @@
 # Homes warehouse (BigQuery + Dataform)
 
-**Status:** built and compiled, **not loaded**. No BigQuery dataset for Homes exists yet. Proposed until the exit gate
-in §5 passes.
+**Status (22 Dec 2026):** loaded and built once, by hand, in the group's GCP project (africa-south1). Not scheduled:
+no loader script and no Dataform release yet, so the warehouse is a snapshot of the files as of the 19 Dec run.
+Exit gate §5: checks 1–3 pass; check 4 is failing as designed because the nightly has not saved a run since 19 Dec.
 
 Built only on this repository's own files. It follows the same engineering pattern as the group's other products
 (raw → core → marts → assertions, parity, reconciliation, freshness) but reads and writes **only** `homes_*` datasets.
@@ -72,7 +73,22 @@ cd warehouse && npx @dataform/cli@3.3.0 compile .
 3. `homes_suburb_rent` equals `logic.rents.medians()` on the same file, same day (n, median, p25, p75 per suburb and band).
 4. `assert_homes_fresh` fails while the nightly is down, and passes the day after it recovers.
 
+### 5.1 First build result (22 Dec 2026)
+
+| Check | Result |
+|---|---|
+| Raw load reconciled with the files (rows, distinct ids, price / first price / bedroom / rent / tile sums, pages, saved runs, max `last_seen`) | 13 of 13 match |
+| 1. Parity: runs 22 = 22, listings 775 = 775, rents 219 = 219 | pass |
+| 2. `assert_homes_runs`, `assert_homes_data` | 0 rows, pass |
+| 3. `homes_suburb_rent` vs `logic.rents.medians()` | 74 of 74 rows; n, median, p25, p75 sums and order-weighted checksums identical, pass |
+| 4. `assert_homes_fresh` | fails for both sources (last saved run 19 Dec), as designed |
+
+Found on the first real run: BigQuery rejects `ARRAY_AGG(... IGNORE NULLS)` as a window function, which `dataform compile`
+does not catch. `homes_run_health` now wraps each value in a STRUCT and drops NULLs when unnested.
+
 ## 6. Not yet
+
+- **Scheduled load and build:** loader script after the nightly scrape, and a Dataform release / workflow configuration.
 
 - **Events** (budget entered, listing shortlisted, portal link opened): need consent in the app first (PHASE3 §5.6).
 - **Personal data:** none collected. If buyer events arrive, a buyer is a pseudonymous key, never an income or a name.

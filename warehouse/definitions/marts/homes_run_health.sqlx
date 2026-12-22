@@ -6,13 +6,15 @@ config {
 }
 WITH r AS (
   SELECT *,
-    -- IGNORE NULLS: an array cannot hold NULL. An empty frame gives NULL, read below as 'no baseline yet'.
-    ARRAY_AGG(tiles_seen IGNORE NULLS) OVER (
+    -- An array cannot hold NULL, and BigQuery refuses IGNORE NULLS on a windowed ARRAY_AGG,
+    -- so each value is wrapped in a STRUCT (which may hold NULL) and the NULLs are dropped when unnested.
+    -- An empty or all-NULL frame gives NULL, read below as 'no baseline yet'.
+    ARRAY_AGG(STRUCT(tiles_seen AS t)) OVER (
       PARTITION BY source ORDER BY started_at, run_id ROWS BETWEEN 7 PRECEDING AND 1 PRECEDING) AS prev
   FROM ${ref("homes_runs")}
 ),
 b AS (
-  SELECT *, (SELECT PERCENTILE_CONT(x, 0.5) OVER () FROM UNNEST(prev) AS x LIMIT 1) AS baseline_tiles FROM r
+  SELECT *, (SELECT PERCENTILE_CONT(x.t, 0.5) OVER () FROM UNNEST(prev) AS x WHERE x.t IS NOT NULL LIMIT 1) AS baseline_tiles FROM r
 )
 SELECT
   run_id, source, run_date, started_at, outcome, balanced, pages_ok, pages_refused, tiles_seen, rows_new, rows_updated,
