@@ -69,12 +69,23 @@ def run(repo, fake, *argv, project="test-project", monkeypatch=None):
     return code, lines
 
 
-def test_real_files_validate_with_known_totals():
+def test_real_files_validate():
+    # The files grow every night, so no fixed totals here; the loader reconciles exact totals at load time.
     p = {t.name: L.profile(t) for t in L.TABLES}
-    assert all(not x.problems for x in p.values())
-    assert (p["listing_history"].rows, p["listing_history"].sums["Price"]) == (775, 437165265)
-    assert (p["rent_listings"].rows, p["rent_listings"].sums["rent"]) == (219, 1810645)
-    assert (p["scrape_runs"].rows, p["scrape_runs"].sums["tiles_seen"]) == (22, 1403)
+    assert all(not x.problems for x in p.values()), {k: v.problems for k, v in p.items()}
+    assert all(x.rows > 0 and x.rows == x.distinct for x in p.values())
+
+
+def test_profile_totals_on_a_known_file(tmp_path):
+    t = next(t for t in L.TABLES if t.name == "rent_listings")
+    os.makedirs(tmp_path / "data")
+    os.makedirs(tmp_path / "schemas")
+    shutil.copy(os.path.join(ROOT, t.schema), tmp_path / t.schema)
+    (tmp_path / t.path).write_text("listing_id,suburb_key,suburb,town,title,bedrooms,rent,first_seen,last_seen\n"
+                                   "a,k,S,T,2 Bed Flat,2,7500,2026-12-19,2026-12-19\n"
+                                   "b,k,S,T,House,,12000,2026-12-19,2026-12-20\n", encoding="utf-8")
+    p = L.profile(t, str(tmp_path))
+    assert (p.problems, p.rows, p.distinct, p.sums) == ([], 2, 2, {"rent": 19500.0})
 
 
 def test_dry_run_makes_no_bq_call(repo, monkeypatch):
@@ -115,11 +126,12 @@ def test_missing_dataset_is_not_created(repo, monkeypatch):
 
 
 def test_shrink_is_refused_unless_allowed(repo, monkeypatch):
-    fake = FakeBq(repo, loaded={"listing_history": 900})
+    more = L.profile(L.TABLES[1], repo).rows + 100  # the loaded table holds more rows than the file
+    fake = FakeBq(repo, loaded={"listing_history": more})
     code, lines = run(repo, fake, "--only", "listing_history", monkeypatch=monkeypatch)
     assert code == 1 and any("listing_history.shrink" in l for l in lines)
     assert not any(a[0] == "load" for a in fake.calls)
-    fake = FakeBq(repo, loaded={"listing_history": 900})
+    fake = FakeBq(repo, loaded={"listing_history": more})
     code, _ = run(repo, fake, "--only", "listing_history", "--allow-shrink", monkeypatch=monkeypatch)
     assert code == 0
 
