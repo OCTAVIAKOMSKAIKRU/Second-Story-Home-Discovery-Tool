@@ -35,27 +35,48 @@ pattern gives the same key as `parse_location()` for every real listing URL.
 
 ## 3. Load (the only writer to `homes_raw`)
 
-Run after `scripts/check_data.py` passes. Signed in with your own Google account (`gcloud auth login`), so no key file
-exists anywhere. `PROJECT` is your GCP project id; it isn't written in this public repository.
+`scripts/load_warehouse.py` is the only writer. `scripts/scheduled_scrape.py` runs it after the nightly commit when
+`HOMES_GCP_PROJECT` is set in the PC's environment (never in this repository); unset, the load is skipped and logged.
+It signs in as whoever `bq` is signed in as (`gcloud auth login` on the PC; an attached service account in a cloud
+job), so no key file exists anywhere.
+
+Once, before the first load (the loader refuses to create datasets):
 
 ```bash
-bq --project_id="$PROJECT" mk --dataset --location=africa-south1 --label=brand:homes --label=data_class:public homes_raw
+bq --project_id="$HOMES_GCP_PROJECT" mk --dataset --location=africa-south1 --label=brand:homes --label=data_class:public homes_raw
+```
+
+By hand:
+
+```bash
+python scripts/load_warehouse.py --dry-run
 ```
 
 ```bash
-bq --project_id="$PROJECT" load --replace --source_format=NEWLINE_DELIMITED_JSON homes_raw.scrape_runs data/scrape_runs.jsonl schemas/scrape_runs.bq.json
+python scripts/load_warehouse.py
 ```
 
-```bash
-bq --project_id="$PROJECT" load --replace --source_format=CSV --skip_leading_rows=1 homes_raw.listing_history data/listing_history.csv schemas/listing_history.bq.json
-```
+Per table: **validate** the file against `schemas/*.bq.json` (header, type and mode of every value, unique ids) →
+**guard** (the file may not have fewer rows than the loaded table: the history only grows) → **stage** with
+`bq load --replace` into `homes_raw._stage_<table>` → **reconcile** rows, distinct ids and column sums against the file →
+**swap** with one `bq cp -f`, then remove the stage table. A table that fails any step is skipped and the loaded copy
+stays as it was; the other tables still load. Transient BigQuery errors are retried 3 times with backoff; a sign-in
+or permission error is not. Re-running is safe: each load is the whole file (idempotent, PHASE3 §2). No expiry on
+`homes_*`: public adverts with no personal data, and the value is in the history.
 
-```bash
-bq --project_id="$PROJECT" load --replace --source_format=CSV --skip_leading_rows=1 homes_raw.rent_listings data/rent_listings.csv schemas/rent_listings.bq.json
-```
+### 3.1 When the nightly does not land
 
-`--replace` is safe here: the files are the complete, append-only history, so each load is the whole truth
-(idempotent, PHASE3 §2). No expiry on `homes_*`: public adverts with no personal data, and the value is in the history.
+`scripts/nightly_doctor.py` runs before each nightly (and by hand, without `--repair`, to diagnose only). It names the
+cause and repairs only what is mechanical and safe:
+
+| Finding | Cause | Repair |
+|---|---|---|
+| `push_pending` | an earlier push failed, so every later pull fails | push, if the commits are the nightly's own |
+| `diverged_data` | as above, and a PR merged meanwhile, on other files | rebase the nightly commits, push |
+| `dirty_data` | a run stopped after scraping, before the data check | stash (kept, recoverable) |
+| `diverged_mixed`, `dirty_code`, `not_on_main` | your work, or both sides changed the data | none: stops and says what to run |
+| `last_run_stopped`, `no_run_logs` | the newest log's stop reason, or the task never ran here | none: the evidence |
+| `missed_nights`, `stale` | nights with no ledger record, or only refused runs | none: missed nights cannot be backfilled |
 
 ## 4. Build
 
@@ -88,7 +109,8 @@ does not catch. `homes_run_health` now wraps each value in a STRUCT and drops NU
 
 ## 6. Not yet
 
-- **Scheduled load and build:** loader script after the nightly scrape, and a Dataform release / workflow configuration.
+- **Scheduled build:** the loader exists (§3) but is off until `HOMES_GCP_PROJECT` is set on the PC; the Dataform release
+  and workflow configuration in GCP are not created yet.
 
 - **Events** (budget entered, listing shortlisted, portal link opened): need consent in the app first (PHASE3 §5.6).
 - **Personal data:** none collected. If buyer events arrive, a buyer is a pseudonymous key, never an income or a name.

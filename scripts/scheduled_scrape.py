@@ -6,6 +6,7 @@ request from other networks gets 200 (checked 16 Dec 2026). Nothing about the re
 User-Agent, robots.txt obeyed, 30-60 s between pages, stop after two refusals (scraper/fetch.py).
 
 Steps, each must pass before the next:
+  0. scripts/nightly_doctor.py   repair a failed push or a stopped run's leftovers; stop, saying why, on the rest
   1. git pull --ff-only          start from the latest main, never overwrite someone else's commit
   2. run_scrape.py               saves listings only when every gate passes; always appends a ledger record
   2b. scripts/collect_rents.py   advertised rents for the same areas (skip with --no-rents); a rejected rent run
@@ -13,12 +14,14 @@ Steps, each must pass before the next:
   3. app.py                      the dashboard still loads the data
   4. scripts/check_data.py       data checks before anything is committed
   5. git commit + push           listings and rents (when saved) and the ledger (always)
+  6. scripts/load_warehouse.py   BigQuery homes_raw, only when HOMES_GCP_PROJECT is set; a failed load makes the
+                                 exit code 1 but never undoes the commit
 
 Usage:
   python scripts/scheduled_scrape.py                 # pull, scrape, check, commit and push
   python scripts/scheduled_scrape.py --no-push       # commit locally only
   python scripts/scheduled_scrape.py --no-git        # scrape and check only, touch no git state
-Exit code: 0 when the scrape (and the rent run, unless skipped) saved data, 1 when it was rejected, crashed or a step failed (so a scheduler can flag it).
+Exit code: 0 when the scrape (and the rent run and the load, unless skipped) succeeded, 1 when it was rejected, crashed or a step failed (so a scheduler can flag it).
 Run it with the project's Python (the conda env with requirements.txt installed); a preflight step checks this.
 Each run's output also goes to logs/scrape-<UTC time>.log (git-ignored).
 """
@@ -70,6 +73,8 @@ def main(argv=None):
     ap.add_argument("--no-push", action="store_true", help="commit locally but do not push")
     ap.add_argument("--no-git", action="store_true", help="do not pull, commit or push")
     ap.add_argument("--no-rents", action="store_true", help="skip the rent collection step")
+    ap.add_argument("--no-warehouse", action="store_true", help="skip the BigQuery load (it also skips itself when "
+                                                                  "HOMES_GCP_PROJECT is not set)")
     ap.add_argument("--runner", default=os.environ.get("SCRAPE_RUNNER", "local"),
                     help="label recorded in the ledger (default: local)")
     args = ap.parse_args(argv)
@@ -82,6 +87,11 @@ def main(argv=None):
 
     with open(log_path, "w", encoding="utf-8") as log:
         _log_line(log, f"scheduled scrape on runner '{args.runner}', {started:%Y-%m-%dT%H:%M:%SZ}")
+        # The doctor repairs the known safe cases (a failed push, a stopped run's unchecked data, nightly commits
+        # behind a merged PR) and stops on the rest, saying why, before the pull would fail without a reason.
+        if not args.no_git and step(log, "doctor", [py, "scripts/nightly_doctor.py", "--repair"]) != 0:
+            _log_line(log, "stopped: the doctor found a problem it cannot repair safely (see above); nothing scraped")
+            return 1
         if not args.no_git and step(log, "pull", ["git", "pull", "--ff-only", "origin", "main"]) != 0:
             _log_line(log, "stopped: could not fast-forward to origin/main; nothing scraped")
             return 1
@@ -123,8 +133,14 @@ def main(argv=None):
                     return 1
             else:
                 _log_line(log, "nothing to commit")
-        _log_line(log, f"done: scrape {outcome}, rents {rents}; log {os.path.relpath(log_path, ROOT)}")
-    return scrape or int(rents not in ("saved", "skipped"))
+        warehouse = "skipped"
+        if args.no_warehouse or not os.environ.get("HOMES_GCP_PROJECT"):
+            _log_line(log, "warehouse load skipped" + ("" if args.no_warehouse else ": HOMES_GCP_PROJECT is not set"))
+        else:
+            # After the commit: the files are already safe in git, so a failed load costs nothing but a retry tomorrow.
+            warehouse = "loaded" if step(log, "warehouse load", [py, "scripts/load_warehouse.py"]) == 0 else "failed"
+        _log_line(log, f"done: scrape {outcome}, rents {rents}, warehouse {warehouse}; log {os.path.relpath(log_path, ROOT)}")
+    return scrape or int(rents not in ("saved", "skipped")) or int(warehouse == "failed")
 
 
 if __name__ == "__main__":

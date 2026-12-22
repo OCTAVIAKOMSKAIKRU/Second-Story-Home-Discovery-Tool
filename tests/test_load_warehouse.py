@@ -1,0 +1,203 @@
+"""The warehouse loader against a fake bq: validation, the shrink guard, retries, reconcile and the swap order."""
+import json
+import os
+import shutil
+import types
+
+import pytest
+
+from scripts import load_warehouse as L
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+@pytest.fixture
+def repo(tmp_path):
+    """A copy of the real data files and schemas, so tests can break them."""
+    for d in ("data", "schemas"):
+        os.makedirs(tmp_path / d)
+    for t in L.TABLES:
+        shutil.copy(os.path.join(ROOT, t.path), tmp_path / t.path)
+        shutil.copy(os.path.join(ROOT, t.schema), tmp_path / t.schema)
+    return str(tmp_path)
+
+
+class FakeBq:
+    """Answers bq commands like BigQuery would after loading the given profiles."""
+
+    def __init__(self, repo, loaded=None, fail=None, stage_skew=0, dataset=True, signed_in=True):
+        self.calls, self.repo, self.loaded = [], repo, loaded or {}
+        self.fail, self.stage_skew, self.dataset, self.signed_in = list(fail or []), stage_skew, dataset, signed_in
+
+    def __call__(self, cmd):
+        args = cmd[4:]  # after exe, --project_id, --location, --quiet
+        self.calls.append(args)
+        ok = types.SimpleNamespace(returncode=0, stdout="", stderr="")
+        if not self.signed_in:
+            return types.SimpleNamespace(returncode=1, stdout="", stderr="You do not currently have an active account "
+                                                                         "selected. Run gcloud auth login")
+        if self.fail:
+            code = self.fail.pop(0)
+            return types.SimpleNamespace(returncode=1, stdout="", stderr=code)
+        if args[0] == "show":
+            ref = args[-1].split(":")[1]
+            there = self.dataset if ref == L.DATASET else ref.split(".")[1] in self.loaded
+            return types.SimpleNamespace(returncode=0 if there else 2, stdout="", stderr="Not found")
+        if args[0] == "query":
+            sql = args[-1]
+            if sql.startswith("SELECT COUNT(*) AS n"):
+                name = sql.split(".")[-1].rstrip("`")
+                return types.SimpleNamespace(returncode=0, stdout=json.dumps([{"n": str(self.loaded[name])}]), stderr="")
+            name = sql.split("._stage_")[1].rstrip("`")
+            t = next(t for t in L.TABLES if t.name == name)
+            p = L.profile(t, self.repo)
+            row = {"rows_": str(p.rows + self.stage_skew), "distinct_": str(p.distinct)}
+            row.update({f"s_{c}": str(v) for c, v in p.sums.items()})
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps([row]), stderr="")
+        return ok
+
+
+def verbs(fake):
+    return [(a[0], a[-3] if a[0] == "load" else a[-1] if a[0] in ("rm", "update") else " ".join(a[-2:]))
+            for a in fake.calls if a[0] in ("load", "cp", "rm", "update")]
+
+
+def run(repo, fake, *argv, project="test-project", monkeypatch=None):
+    monkeypatch.setenv("HOMES_GCP_PROJECT", project) if project else monkeypatch.delenv("HOMES_GCP_PROJECT", False)
+    lines = []
+    code = L.main(list(argv), runner=fake, root=repo, say=lines.append)
+    return code, lines
+
+
+def test_real_files_validate_with_known_totals():
+    p = {t.name: L.profile(t) for t in L.TABLES}
+    assert all(not x.problems for x in p.values())
+    assert (p["listing_history"].rows, p["listing_history"].sums["Price"]) == (775, 437165265)
+    assert (p["rent_listings"].rows, p["rent_listings"].sums["rent"]) == (219, 1810645)
+    assert (p["scrape_runs"].rows, p["scrape_runs"].sums["tiles_seen"]) == (22, 1403)
+
+
+def test_dry_run_makes_no_bq_call(repo, monkeypatch):
+    fake = FakeBq(repo)
+    code, lines = run(repo, fake, "--dry-run", monkeypatch=monkeypatch, project=None)
+    assert code == 0 and fake.calls == [] and "dry run" in lines[-1]
+
+
+def test_full_load_stages_reconciles_then_swaps(repo, monkeypatch):
+    fake = FakeBq(repo, loaded={"scrape_runs": 20, "listing_history": 700, "rent_listings": 200})
+    code, lines = run(repo, fake, monkeypatch=monkeypatch)
+    assert code == 0, lines
+    v = verbs(fake)
+    for t in L.TABLES:
+        i = v.index(("load", f"homes_raw._stage_{t.name}"))
+        assert v[i + 1] == ("cp", f"homes_raw._stage_{t.name} homes_raw.{t.name}")
+        assert v[i + 2] == ("update", f"homes_raw.{t.name}")
+        assert v[i + 3] == ("rm", f"homes_raw._stage_{t.name}")
+    assert all(a[0] != "load" or "--replace" in a for a in fake.calls)
+
+
+def test_no_project_stops_before_any_call(repo, monkeypatch):
+    fake = FakeBq(repo)
+    code, lines = run(repo, fake, monkeypatch=monkeypatch, project="")
+    assert code == 1 and fake.calls == [] and any("config_missing" in l for l in lines)
+
+
+def test_not_signed_in_stops(repo, monkeypatch):
+    code, lines = run(repo, FakeBq(repo, signed_in=False), monkeypatch=monkeypatch)
+    assert code == 1 and any("not_signed_in" in l for l in lines)
+
+
+def test_missing_dataset_is_not_created(repo, monkeypatch):
+    fake = FakeBq(repo, dataset=False)
+    code, lines = run(repo, fake, monkeypatch=monkeypatch)
+    assert code == 1 and any("dataset_missing" in l for l in lines)
+    assert not any(a[0] in ("mk", "load") for a in fake.calls)
+
+
+def test_shrink_is_refused_unless_allowed(repo, monkeypatch):
+    fake = FakeBq(repo, loaded={"listing_history": 900})
+    code, lines = run(repo, fake, "--only", "listing_history", monkeypatch=monkeypatch)
+    assert code == 1 and any("listing_history.shrink" in l for l in lines)
+    assert not any(a[0] == "load" for a in fake.calls)
+    fake = FakeBq(repo, loaded={"listing_history": 900})
+    code, _ = run(repo, fake, "--only", "listing_history", "--allow-shrink", monkeypatch=monkeypatch)
+    assert code == 0
+
+
+def test_reconcile_mismatch_keeps_the_loaded_table(repo, monkeypatch):
+    fake = FakeBq(repo, stage_skew=-1)
+    code, lines = run(repo, fake, "--only", "rent_listings", monkeypatch=monkeypatch)
+    assert code == 1 and any("reconcile_mismatch" in l for l in lines)
+    v = verbs(fake)
+    assert not any(x[0] == "cp" for x in v) and v[-1] == ("rm", "homes_raw._stage_rent_listings")
+
+
+def test_transient_errors_are_retried(repo, monkeypatch):
+    monkeypatch.setattr(L.time, "sleep", lambda s: None)
+    fake = FakeBq(repo, fail=["backendError: try again", "HTTP 503"])
+    code, lines = run(repo, fake, "--only", "rent_listings", monkeypatch=monkeypatch)
+    assert code == 0, lines
+
+
+def test_a_hard_error_is_not_retried(repo, monkeypatch):
+    fake = FakeBq(repo, fail=["Access Denied: Permission bigquery.datasets.get denied"])
+    code, lines = run(repo, fake, monkeypatch=monkeypatch)
+    assert code == 1 and len(fake.calls) == 1
+
+
+def test_schema_drift_skips_only_that_table(repo, monkeypatch):
+    path = os.path.join(repo, "data/rent_listings.csv")
+    text = open(path, encoding="utf-8").read().replace("rent,first_seen", "monthly_rent,first_seen", 1)
+    open(path, "w", encoding="utf-8").write(text)
+    fake = FakeBq(repo)
+    code, lines = run(repo, fake, monkeypatch=monkeypatch)
+    assert code == 1 and any("rent_listings.schema_drift" in l for l in lines)
+    loads = [a[-3] for a in fake.calls if a[0] == "load"]
+    assert loads == ["homes_raw._stage_scrape_runs", "homes_raw._stage_listing_history"]
+
+
+def test_bad_values_and_ids_are_caught(repo):
+    t = next(t for t in L.TABLES if t.name == "rent_listings")
+    path = os.path.join(repo, t.path)
+    lines = open(path, encoding="utf-8").read().splitlines()
+    first = lines[1].split(",")
+    lines.append(",".join([first[0]] + first[1:6] + ["R7 500"] + first[7:]))
+    open(path, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    codes = {c for c, _ in L.profile(t, repo).problems}
+    assert codes == {"bad_value", "duplicate_id"}
+
+
+def test_ledger_bad_json_and_unknown_field(repo):
+    t = L.TABLES[0]
+    path = os.path.join(repo, t.path)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write("{broken\n")
+    assert [c for c, _ in L.profile(t, repo).problems] == ["bad_json"]
+    lines = open(path, encoding="utf-8").read().splitlines()[:-1]
+    rec = json.loads(lines[-1])
+    rec["new_field"] = 1
+    lines[-1] = json.dumps(rec)
+    open(path, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    assert [c for c, _ in L.profile(t, repo).problems] == ["schema_drift"]
+
+
+def test_required_and_repeated_modes():
+    assert not L._parses(None, "STRING", "REQUIRED")
+    assert L._parses(None, "INTEGER")
+    assert L._parses([{"a": 1}], "RECORD", "REPEATED") and not L._parses("x", "STRING", "REPEATED")
+    assert L._parses("2026-12-19T20:50:22Z", "TIMESTAMP") and not L._parses("19 Dec", "TIMESTAMP")
+
+
+def test_an_error_on_show_never_reads_as_a_missing_table(repo, monkeypatch):
+    # If a failed `bq show` read as "not found", the table would look like a first load and skip the shrink guard.
+    fake = FakeBq(repo, loaded={"listing_history": 900}, fail=["Access Denied: bigquery.tables.get"])
+    fake.fail = []
+    real = fake.__call__
+
+    def flaky(cmd):
+        if cmd[4] == "show" and cmd[-1].endswith("homes_raw.listing_history"):
+            return types.SimpleNamespace(returncode=1, stdout="", stderr="Access Denied: bigquery.tables.get")
+        return real(cmd)
+    code, lines = run(repo, flaky, "--only", "listing_history", monkeypatch=monkeypatch)
+    assert code == 1 and any("bq_failed" in l for l in lines)
+    assert not any(a[0] == "load" for a in fake.calls)
