@@ -1,0 +1,24 @@
+config {
+  type: "table",
+  schema: "homes_marts",
+  description: "Per suburb: listings a buyer sees today (live, recent, under offer) and their median price, beside the usable all-sizes local rent. Observed values only: no bond maths here, that depends on each buyer.",
+  tags: ["homes"]
+}
+WITH shown AS (
+  SELECT suburb_key, price_zar FROM ${ref("homes_listings")}
+  WHERE availability IN ('live', 'recent', 'under_offer') AND suburb_key IS NOT NULL
+),
+sale AS (
+  SELECT suburb_key, COUNT(*) AS listings_shown, COUNT(price_zar) AS priced_listings,
+    ANY_VALUE(med) AS median_price_zar
+  FROM (SELECT *, PERCENTILE_CONT(price_zar, 0.5) OVER (PARTITION BY suburb_key) AS med FROM shown)
+  GROUP BY suburb_key
+),
+rent AS (
+  SELECT suburb_key, n AS rent_adverts, IF(usable, median_rent_zar, NULL) AS median_rent_zar
+  FROM ${ref("homes_suburb_rent")} WHERE band = 'all'
+)
+-- Q10: FULL JOIN keeps suburbs with sales but no rents, and the reverse.
+SELECT suburb_key, IFNULL(listings_shown, 0) AS listings_shown, IFNULL(priced_listings, 0) AS priced_listings, median_price_zar,
+  IFNULL(rent_adverts, 0) AS rent_adverts, median_rent_zar
+FROM sale FULL JOIN rent USING (suburb_key)

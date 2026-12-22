@@ -1,0 +1,9 @@
+config { type: "assertion", description: "Listings and rents: parseable timestamps, a suburb key, core = distinct ids (parity).", tags: ["homes"] }
+SELECT listing_id AS id, 'listing: unparseable timestamp' AS problem FROM ${ref("homes_listings")} WHERE bad_timestamp
+UNION ALL
+SELECT listing_id, 'listing: no suburb_key in URL' FROM ${ref("homes_listings")} WHERE suburb_key IS NULL
+UNION ALL
+SELECT listing_id, 'rent: unparseable last_seen' FROM ${ref("homes_rents")} WHERE last_seen_at IS NULL
+UNION ALL
+SELECT file, FORMAT('parity: %d distinct ids but %d core rows', distinct_ids, core_rows)
+FROM ${ref("homes_source_parity")} WHERE distinct_ids != core_rows

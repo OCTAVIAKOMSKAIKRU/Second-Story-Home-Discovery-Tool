@@ -33,7 +33,10 @@ from scraper.fetch import FetchConfig, PoliteFetcher  # noqa: E402
 from scraper.scraper import Property24Scraper  # noqa: E402
 
 DEFAULT_PAGES_PER_RUN = 5
-MIN_KEPT_SHARE = 0.5   # if fewer than half the tiles give a usable rent, the parser broke: save nothing
+# Parser health: the share of tiles that carry any price at all. A changed layout loses the price on every tile; a
+# commercial or industrial advert still has one, and is skipped on purpose, so skipped tiles are not failures here.
+# (Gating on kept homes rejected good runs on 17 and 18 Dec 2026: Die Hoewes and Allens Nek are mostly commercial.)
+MIN_PRICED_SHARE = 0.5
 log = logging.getLogger("scrape")
 
 
@@ -94,8 +97,10 @@ def main(fetcher=None, env=None, ledger_path=None, areas_path=None, rent_file=R.
         problems = [f"ledger: {p}" for p in run.imbalances()]
         if run.count("ok") == 0:
             problems.append("no rental page was fetched")
-        elif run.tiles_seen and len(rows) / run.tiles_seen < MIN_KEPT_SHARE:
-            problems.append(f"only {len(rows)} of {run.tiles_seen} tiles gave a usable rent: the page layout may have changed")
+        else:
+            priced = int((raw["Price"] > 0).sum()) if "Price" in raw else 0
+            if run.tiles_seen and priced / run.tiles_seen < MIN_PRICED_SHARE:
+                problems.append(f"only {priced} of {run.tiles_seen} tiles carry a price: the page layout may have changed")
         run.gate_problems = problems
         if problems:
             for p in problems:

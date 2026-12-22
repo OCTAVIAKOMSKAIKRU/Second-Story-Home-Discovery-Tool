@@ -1,0 +1,18 @@
+config {
+  type: "table",
+  schema: "homes_core",
+  description: "One row per scrape run (listings and rents), from the run ledger. Times in UTC; run_date in SA time.",
+  bigquery: { partitionBy: "run_date", clusterBy: ["source", "outcome"] },
+  tags: ["homes"]
+}
+js { const tz = dataform.projectConfig.vars.local_tz; }
+SELECT
+  run_id, source, runner, parser_version, outcome, balanced, stop_reason,
+  started_at, finished_at, DATE(started_at, '${tz}') AS run_date,
+  pages_ok, pages_refused, requests, retries, waited_s,
+  tiles_seen, rows_parsed, rows_parse_failed, rows_unique, rows_duplicate, rows_new, rows_updated,
+  ARRAY_LENGTH(pages) AS pages_planned,
+  ARRAY_LENGTH(gate_problems) AS gate_problem_count
+FROM ${ref({ schema: "homes_raw", name: "scrape_runs" })}
+-- Q7: the ledger is append-only, so a re-loaded run keeps its latest finish.
+QUALIFY ROW_NUMBER() OVER (PARTITION BY run_id ORDER BY finished_at DESC, started_at DESC) = 1

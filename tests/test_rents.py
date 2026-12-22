@@ -147,5 +147,16 @@ def test_refused_or_robots_disallowed_saves_nothing(tmp_path, areas):
 def test_a_broken_parser_is_rejected(tmp_path, areas):
     junk = "<html>" + '<div class="js_resultTile"><a href="/to-rent/fleurhof/roodepoort/gauteng/1645/9">x</a></div>' * 4 + "</html>"
     code, _, runs, _ = run(tmp_path, areas, Resp(200, junk))
-    assert code == 1 and any("usable rent" in p for p in runs[-1]["gate_problems"])
+    assert code == 1 and any("carry a price" in p for p in runs[-1]["gate_problems"])
     assert OK == runs[-1]["pages"][0]["outcome"]
+
+
+def test_a_mostly_commercial_page_is_saved_not_rejected(tmp_path, areas):
+    # 17 Dec 2026: a page with more commercial adverts than homes is a real page, not a broken parser.
+    office = ('<div class="js_resultTile"><a href="/to-rent/fleurhof/roodepoort/gauteng/1645/5{i}">x</a>'
+              '<span class="p24_title">Commercial Property</span><span class="p24_price" content="40000">R</span></div>')
+    page = rent_tiles([1, 2]).replace("</html>", "".join(office.format(i=i) for i in range(5)) + "</html>")
+    code, rent_file, runs, _ = run(tmp_path, areas, Resp(200, page))
+    assert code == 0 and runs[-1]["outcome"] == "saved" and runs[-1]["balanced"]
+    assert (runs[-1]["tiles_seen"], runs[-1]["rows_parsed"], runs[-1]["rows_parse_failed"]) == (7, 2, 5)
+    assert len(pd.read_csv(rent_file)) == 2
