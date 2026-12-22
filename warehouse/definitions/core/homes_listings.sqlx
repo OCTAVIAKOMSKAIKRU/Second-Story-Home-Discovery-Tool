@@ -1,0 +1,45 @@
+config {
+  type: "table",
+  schema: "homes_core",
+  description: "One row per sale listing, with the app's rules: suburb_key from the URL (logic/location.py), price only within R50k-R50m (POA and mis-reads are NULL), bedrooms only when > 0, availability as logic/availability.py.",
+  bigquery: { clusterBy: ["suburb_key"] },
+  tags: ["homes"]
+}
+js {
+  const { RULES, suburbKeySql } = require("includes/homes");
+}
+WITH src AS (
+  SELECT *,
+    SPLIT(URL, '?')[OFFSET(0)] AS listing_key,
+    SAFE_CAST(first_seen AS TIMESTAMP) AS first_seen_at,
+    -- logic/availability.py: a listing with no last_seen is dated from the legacy snapshot.
+    IFNULL(SAFE_CAST(last_seen AS TIMESTAMP), TIMESTAMP('${RULES.LEGACY_LAST_SEEN}')) AS last_seen_at
+  FROM ${ref({ schema: "homes_raw", name: "listing_history" })}
+  -- Q7: the app keeps the first row per listing (drop_duplicates); here, the most recently seen, then the URL.
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY SPLIT(URL, '?')[OFFSET(0)] ORDER BY SAFE_CAST(last_seen AS TIMESTAMP) DESC, URL) = 1
+)
+SELECT
+  listing_key AS listing_id,
+  ${suburbKeySql("URL")} AS suburb_key,
+  NULLIF(Suburb, 'Unknown') AS suburb_text,
+  City AS city,
+  Title AS title,
+  IF(Price BETWEEN ${RULES.MIN_VALID_PRICE} AND ${RULES.MAX_VALID_PRICE}, Price, NULL) AS price_zar,     -- Q8, Q12
+  IF(First_Price BETWEEN ${RULES.MIN_VALID_PRICE} AND ${RULES.MAX_VALID_PRICE}, First_Price, NULL) AS first_price_zar,
+  IF(Bedrooms > 0, Bedrooms, NULL) AS bedrooms,
+  IF(Bathrooms > 0, Bathrooms, NULL) AS bathrooms,
+  Parking AS parking,
+  Power_Resilient = 'Yes' AS power_resilient,
+  No_Transfer_Duty = 'Yes' AS no_transfer_duty,
+  IFNULL(Listing_Status, 'available') AS listing_status,
+  first_seen_at, last_seen_at, times_seen,
+  (first_seen IS NOT NULL AND first_seen_at IS NULL) OR (last_seen IS NOT NULL AND SAFE_CAST(last_seen AS TIMESTAMP) IS NULL) AS bad_timestamp,
+  TIMESTAMP_DIFF(CURRENT_TIMESTAMP(), last_seen_at, SECOND) / 86400 AS days_since_seen,
+  CASE
+    WHEN IFNULL(Listing_Status, 'available') = 'sold' THEN 'sold'
+    WHEN TIMESTAMP_DIFF(CURRENT_TIMESTAMP(), last_seen_at, SECOND) / 86400 > ${RULES.RECENT_DAYS} THEN 'stale'
+    WHEN Listing_Status = 'under_offer' THEN 'under_offer'
+    WHEN TIMESTAMP_DIFF(CURRENT_TIMESTAMP(), last_seen_at, SECOND) / 86400 <= ${RULES.FRESH_DAYS} THEN 'live'
+    ELSE 'recent'
+  END AS availability
+FROM src

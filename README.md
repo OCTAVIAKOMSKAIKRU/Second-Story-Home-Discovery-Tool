@@ -64,9 +64,11 @@ data/                   property24_listings.csv (latest snapshot), listing_histo
                         suburb_geocodes.csv, area_profile.csv, gautrain_stations.csv, suburb_shapes.geojson, drive_times.csv (when built)
 demo/                   standalone HTML demo: index.html, maths.js (port of affordability.py, parity-tested), data.js (frozen snapshot)
 tests/                  maths, JS/Python parity, parsers, availability, validation, area, data loading, app boot
-docs/                   PHASE3_DATA_STANDARDS.md, DATA_SOURCING.md
+docs/                   PHASE3_DATA_STANDARDS.md, DATA_SOURCING.md, WAREHOUSE.md (BigQuery + Dataform plan)
+warehouse/              Dataform project: homes_raw -> homes_core -> homes_marts + assertions (compiles; not loaded yet)
+schemas/                BigQuery load schemas for the ledger, listing history and rents
 .github/workflows/      tests.yml (every push), scrape.yml (nightly), maintenance.yml (geocode, outlines, area),
-                        drive_times.yml (OSRM road graph + drive times, monthly)
+                        drive_times.yml (OSRM road graph + drive times, monthly), warehouse.yml (Dataform compile)
 ```
 
 **Rule carried over from Finance:** Python computes every figure, and the browser only draws and animates. GSAP 3.15.1 is vendored (no CDN) and drives motion. Without it, or with reduced motion on, the built-in helpers render final values.

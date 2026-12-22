@@ -1,0 +1,18 @@
+name: warehouse
+# The Dataform project in warehouse/ must compile. Needs no GCP credentials and touches no data.
+on:
+  push:
+    paths: ["warehouse/**", "schemas/**", ".github/workflows/warehouse.yml"]
+  pull_request:
+    paths: ["warehouse/**", "schemas/**", ".github/workflows/warehouse.yml"]
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Compile (Dataform CLI pinned to the project's core version)
+        working-directory: warehouse
+        run: npx --yes @dataform/cli@3.3.0 compile .

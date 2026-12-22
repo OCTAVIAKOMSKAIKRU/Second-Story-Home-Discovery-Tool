@@ -1,0 +1,30 @@
+config {
+  type: "table",
+  schema: "homes_marts",
+  description: "Local rent per suburb and size band, plus band 'all': the same table as logic/rents.py medians(). Recent (90 days), in range, homes only. Rows with n < 3 are kept and flagged usable = FALSE (the app shows nothing for them).",
+  tags: ["homes"]
+}
+js { const { RULES } = require("includes/homes"); }
+WITH recent AS (
+  SELECT * FROM ${ref("homes_rents")}
+  WHERE is_home AND rent_in_range
+    AND last_seen_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL ${RULES.MAX_AGE_DAYS} DAY)
+),
+both_ AS (
+  SELECT suburb_key, band, rent_zar, last_seen_at FROM recent WHERE band IS NOT NULL
+  UNION ALL
+  SELECT suburb_key, 'all', rent_zar, last_seen_at FROM recent
+),
+q AS (
+  -- PERCENTILE_CONT is linear interpolation, the same as pandas median() and quantile().
+  SELECT suburb_key, band, last_seen_at,
+    PERCENTILE_CONT(rent_zar, 0.5) OVER w AS median_rent_zar,
+    PERCENTILE_CONT(rent_zar, 0.25) OVER w AS p25_rent_zar,
+    PERCENTILE_CONT(rent_zar, 0.75) OVER w AS p75_rent_zar
+  FROM both_ WINDOW w AS (PARTITION BY suburb_key, band)
+)
+SELECT suburb_key, band, COUNT(*) AS n,
+  ANY_VALUE(median_rent_zar) AS median_rent_zar, ANY_VALUE(p25_rent_zar) AS p25_rent_zar, ANY_VALUE(p75_rent_zar) AS p75_rent_zar,
+  MAX(last_seen_at) AS newest_advert_at,
+  COUNT(*) >= ${RULES.MIN_SAMPLE} AS usable
+FROM q GROUP BY suburb_key, band

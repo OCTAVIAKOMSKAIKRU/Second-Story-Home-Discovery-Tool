@@ -1,0 +1,49 @@
+[
+  {
+    "name": "listing_id",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "suburb_key",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "suburb|town|province slugs, as logic/location.py"
+  },
+  {
+    "name": "suburb",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "town",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "title",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "bedrooms",
+    "type": "FLOAT",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "rent",
+    "type": "INTEGER",
+    "mode": "NULLABLE",
+    "description": "Advertised monthly rent, whole rand"
+  },
+  {
+    "name": "first_seen",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "last_seen",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  }
+]

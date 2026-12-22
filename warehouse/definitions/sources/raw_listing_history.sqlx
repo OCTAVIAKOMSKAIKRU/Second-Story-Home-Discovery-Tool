@@ -1,0 +1,6 @@
+config {
+  type: "declaration",
+  schema: "homes_raw",
+  name: "listing_history",
+  description: "data/listing_history.csv as loaded (schema: schemas/listing_history.bq.json). Timestamps kept as text, parsed in core."
+}

@@ -1,0 +1,18 @@
+config {
+  type: "table",
+  schema: "homes_core",
+  description: "One row per rent advert, with is_home and size band exactly as logic/rents.py. Every advert is kept; the marts apply the filters.",
+  bigquery: { clusterBy: ["suburb_key"] },
+  tags: ["homes"]
+}
+js { const { RULES, re, bandSql } = require("includes/homes"); }
+SELECT
+  listing_id, suburb_key, suburb, town, title, bedrooms,
+  rent AS rent_zar,
+  SAFE_CAST(first_seen AS TIMESTAMP) AS first_seen_at,
+  SAFE_CAST(last_seen AS TIMESTAMP) AS last_seen_at,
+  REGEXP_CONTAINS(IFNULL(title, ''), ${re("HOME")}) AND NOT REGEXP_CONTAINS(IFNULL(title, ''), ${re("NOT_HOME")}) AS is_home,
+  rent BETWEEN ${RULES.MIN_RENT} AND ${RULES.MAX_RENT} AS rent_in_range,
+  ${bandSql("bedrooms", "IFNULL(title, '')")} AS band
+FROM ${ref({ schema: "homes_raw", name: "rent_listings" })}
+QUALIFY ROW_NUMBER() OVER (PARTITION BY listing_id ORDER BY SAFE_CAST(last_seen AS TIMESTAMP) DESC) = 1
