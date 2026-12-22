@@ -172,6 +172,28 @@ def test_logs_report_the_stop_reason(tmp_path):
     assert "no 'done:' line" in D.check_logs(str(tmp_path))[0].message
 
 
+def test_logs_skip_the_calling_runs_own_log(tmp_path):
+    # 22 Dec: the doctor read the log its own run had just opened and warned "no 'done:' line" on every run.
+    write(str(tmp_path), "logs/scrape-20261221T182300Z.log", "done: scrape saved, rents saved, warehouse skipped\n")
+    write(str(tmp_path), "logs/scrape-20261222T185106Z.log", "scheduled scrape on runner 'local'\n--- doctor: ...\n")
+    f = D.check_logs(str(tmp_path), own_log="scrape-20261222T185106Z.log")
+    assert [x.code for x in f] == ["last_run_ok"] and "20261221" in f[0].message
+    only_own = tmp_path / "solo"
+    write(str(only_own), "logs/scrape-20261222T185106Z.log", "scheduled scrape\n")
+    assert codes(D.check_logs(str(only_own), own_log="scrape-20261222T185106Z.log")) == {"no_run_logs"}
+
+
+def test_scheduler_tells_the_doctor_its_own_log(monkeypatch, tmp_path):
+    cmds = {}
+    monkeypatch.setattr(S, "ROOT", str(tmp_path))
+    monkeypatch.setattr(S, "step", lambda log, name, cmd, env=None, hide=(): cmds.setdefault(name, cmd) and 0)
+    monkeypatch.setattr(S.subprocess, "run", lambda *a, **k: type("P", (), {"returncode": 0})())
+    monkeypatch.delenv("HOMES_GCP_PROJECT", raising=False)
+    S.main([])
+    own = cmds["doctor"][cmds["doctor"].index("--own-log") + 1]
+    assert [os.path.basename(p) for p in (tmp_path / "logs").iterdir()] == [own]
+
+
 def _scheduler_steps(monkeypatch, env, results=None, argv=(), tmp=None):
     names, results = [], results or {}
     # Logs go to a temporary folder: a test log in the real logs/ would hide the last real run from the doctor.
