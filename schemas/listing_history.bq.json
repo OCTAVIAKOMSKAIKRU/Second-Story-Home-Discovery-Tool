@@ -1,0 +1,97 @@
+[
+  {
+    "name": "Title",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "Price",
+    "type": "INTEGER",
+    "mode": "NULLABLE",
+    "description": "Asking price in whole rand; 0 = price on application"
+  },
+  {
+    "name": "Suburb",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "City",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "Bedrooms",
+    "type": "FLOAT",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "Bathrooms",
+    "type": "FLOAT",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "Parking",
+    "type": "FLOAT",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "Power_Resilient",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "No_Transfer_Duty",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "URL",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Listing URL with tracking query string"
+  },
+  {
+    "name": "listing_id",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "first_seen",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "ISO-8601 UTC text; parsed in homes_core"
+  },
+  {
+    "name": "last_seen",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "ISO-8601 UTC text; parsed in homes_core"
+  },
+  {
+    "name": "times_seen",
+    "type": "INTEGER",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "Listing_Status",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "Price_Reduced",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "Scraped_At",
+    "type": "STRING",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "First_Price",
+    "type": "FLOAT",
+    "mode": "NULLABLE",
+    "description": "First asking price seen, whole rand"
+  }
+]

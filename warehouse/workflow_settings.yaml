@@ -1,0 +1,9 @@
+# Second Story Homes warehouse (Dataform core 3). Builds ONLY on this repository's own data files.
+# defaultProject is a placeholder: the real project is set in the Dataform release configuration, not in this public repo.
+defaultProject: your-gcp-project
+defaultLocation: africa-south1
+defaultDataset: homes_core
+defaultAssertionDataset: homes_assertions
+dataformCoreVersion: 3.3.0
+vars:
+  local_tz: "Africa/Johannesburg"

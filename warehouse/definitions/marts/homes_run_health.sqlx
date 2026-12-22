@@ -1,0 +1,28 @@
+config {
+  type: "table",
+  schema: "homes_marts",
+  description: "Each scrape run against the median tiles of its source's previous 7 runs (PHASE3 §4.2), and days since the last saved run per source.",
+  tags: ["homes"]
+}
+WITH r AS (
+  SELECT *,
+    -- IGNORE NULLS: an array cannot hold NULL. An empty frame gives NULL, read below as 'no baseline yet'.
+    ARRAY_AGG(tiles_seen IGNORE NULLS) OVER (
+      PARTITION BY source ORDER BY started_at, run_id ROWS BETWEEN 7 PRECEDING AND 1 PRECEDING) AS prev
+  FROM ${ref("homes_runs")}
+),
+b AS (
+  SELECT *, (SELECT PERCENTILE_CONT(x, 0.5) OVER () FROM UNNEST(prev) AS x LIMIT 1) AS baseline_tiles FROM r
+)
+SELECT
+  run_id, source, run_date, started_at, outcome, balanced, pages_ok, pages_refused, tiles_seen, rows_new, rows_updated,
+  baseline_tiles,
+  CASE
+    WHEN outcome != 'saved' THEN 'failed'
+    WHEN baseline_tiles IS NULL THEN 'no baseline yet'
+    WHEN tiles_seen < 0.5 * baseline_tiles OR tiles_seen > 1.5 * baseline_tiles THEN 'warning: tiles outside ±50% of baseline'
+    ELSE 'ok'
+  END AS health,
+  TIMESTAMP_DIFF(CURRENT_TIMESTAMP(), MAX(IF(outcome = 'saved', started_at, NULL)) OVER (PARTITION BY source), HOUR) / 24
+    AS days_since_last_saved
+FROM b

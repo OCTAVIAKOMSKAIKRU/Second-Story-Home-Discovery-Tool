@@ -1,0 +1,6 @@
+config {
+  type: "declaration",
+  schema: "homes_raw",
+  name: "scrape_runs",
+  description: "data/scrape_runs.jsonl as loaded (schema: schemas/scrape_runs.bq.json). One row per scrape run. Written only by the loader (docs/WAREHOUSE.md)."
+}

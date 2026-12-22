@@ -1,0 +1,17 @@
+config {
+  type: "view",
+  schema: "homes_core",
+  description: "Engineering view: rows loaded into raw beside distinct ids and rows in core, per file. Core must equal distinct ids.",
+  tags: ["homes", "ops"]
+}
+SELECT 'scrape_runs' AS file, (SELECT COUNT(*) FROM ${ref({ schema: "homes_raw", name: "scrape_runs" })}) AS raw_rows,
+  (SELECT COUNT(DISTINCT run_id) FROM ${ref({ schema: "homes_raw", name: "scrape_runs" })}) AS distinct_ids,
+  (SELECT COUNT(*) FROM ${ref("homes_runs")}) AS core_rows
+UNION ALL
+SELECT 'listing_history', (SELECT COUNT(*) FROM ${ref({ schema: "homes_raw", name: "listing_history" })}),
+  (SELECT COUNT(DISTINCT SPLIT(URL, '?')[OFFSET(0)]) FROM ${ref({ schema: "homes_raw", name: "listing_history" })}),
+  (SELECT COUNT(*) FROM ${ref("homes_listings")})
+UNION ALL
+SELECT 'rent_listings', (SELECT COUNT(*) FROM ${ref({ schema: "homes_raw", name: "rent_listings" })}),
+  (SELECT COUNT(DISTINCT listing_id) FROM ${ref({ schema: "homes_raw", name: "rent_listings" })}),
+  (SELECT COUNT(*) FROM ${ref("homes_rents")})
