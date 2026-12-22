@@ -45,6 +45,8 @@ class FakeBq:
             return types.SimpleNamespace(returncode=0 if there else 2, stdout="", stderr="Not found")
         if args[0] == "query":
             sql = args[-1]
+            if sql.startswith("MERGE"):
+                return ok
             if sql.startswith("SELECT COUNT(*) AS n"):
                 name = sql.split(".")[-1].rstrip("`")
                 return types.SimpleNamespace(returncode=0, stdout=json.dumps([{"n": str(self.loaded[name])}]), stderr="")
@@ -58,8 +60,10 @@ class FakeBq:
 
 
 def verbs(fake):
-    return [(a[0], a[-3] if a[0] == "load" else a[-1] if a[0] in ("rm", "update") else " ".join(a[-2:]))
-            for a in fake.calls if a[0] in ("load", "cp", "rm", "update")]
+    return [(a[0], a[-3] if a[0] == "load" else a[-1] if a[0] in ("rm", "update")
+             else a[-1].split("`")[1].split(".", 1)[1] if a[0] == "query" else " ".join(a[-2:]))
+            for a in fake.calls if a[0] in ("load", "cp", "rm", "update")
+            or (a[0] == "query" and a[-1].startswith("MERGE"))]
 
 
 def run(repo, fake, *argv, project="test-project", monkeypatch=None):
@@ -101,9 +105,9 @@ def test_full_load_stages_reconciles_then_swaps(repo, monkeypatch):
     v = verbs(fake)
     for t in L.TABLES:
         i = v.index(("load", f"homes_raw._stage_{t.name}"))
-        assert v[i + 1] == ("cp", f"homes_raw._stage_{t.name} homes_raw.{t.name}")
-        assert v[i + 2] == ("update", f"homes_raw.{t.name}")
-        assert v[i + 3] == ("rm", f"homes_raw._stage_{t.name}")
+        assert v[i + 1] == ("query", f"homes_raw.{t.name}")   # the MERGE into the existing table
+        assert v[i + 2] == ("rm", f"homes_raw._stage_{t.name}")
+    assert not any(x[0] == "cp" for x in v)  # never a copy job over an existing table
     assert all(a[0] != "load" or "--replace" in a for a in fake.calls)
 
 
@@ -213,3 +217,19 @@ def test_an_error_on_show_never_reads_as_a_missing_table(repo, monkeypatch):
     code, lines = run(repo, flaky, "--only", "listing_history", monkeypatch=monkeypatch)
     assert code == 1 and any("bq_failed" in l for l in lines)
     assert not any(a[0] == "load" for a in fake.calls)
+
+
+def test_first_load_copies_and_labels(repo, monkeypatch):
+    fake = FakeBq(repo)  # no tables yet
+    code, lines = run(repo, fake, "--only", "rent_listings", monkeypatch=monkeypatch)
+    assert code == 0, lines
+    assert [x[0] for x in verbs(fake)] == ["load", "cp", "update", "rm"]
+
+
+def test_swap_sql_names_every_column_and_is_one_statement():
+    t = next(t for t in L.TABLES if t.name == "scrape_runs")
+    sql = L.swap_sql("p", t)
+    cols = [c["name"] for c in json.load(open(os.path.join(ROOT, t.schema)))]
+    assert sql.startswith("MERGE `p.homes_raw.scrape_runs` t USING `p.homes_raw._stage_scrape_runs` s ON FALSE")
+    assert "WHEN NOT MATCHED BY SOURCE THEN DELETE" in sql and ";" not in sql
+    assert sql.count("`run_id`") == 2 and all(f"`{c}`" in sql for c in cols)
