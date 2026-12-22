@@ -89,7 +89,8 @@ def main(argv=None):
         _log_line(log, f"scheduled scrape on runner '{args.runner}', {started:%Y-%m-%dT%H:%M:%SZ}")
         # The doctor repairs the known safe cases (a failed push, a stopped run's unchecked data, nightly commits
         # behind a merged PR) and stops on the rest, saying why, before the pull would fail without a reason.
-        if not args.no_git and step(log, "doctor", [py, "scripts/nightly_doctor.py", "--repair"]) != 0:
+        if not args.no_git and step(log, "doctor", [py, "scripts/nightly_doctor.py", "--repair",
+                                                     "--own-log", os.path.basename(log_path)]) != 0:
             _log_line(log, "stopped: the doctor found a problem it cannot repair safely (see above); nothing scraped")
             return 1
         if not args.no_git and step(log, "pull", ["git", "pull", "--ff-only", "origin", "main"]) != 0:

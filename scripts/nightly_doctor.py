@@ -159,8 +159,11 @@ def repair(findings, root=ROOT, say=print):
 
 # ---------- evidence from this machine and the ledger ----------
 
-def check_logs(root=ROOT):
-    logs = sorted(glob.glob(os.path.join(root, "logs", "scrape-*.log")))
+def check_logs(root=ROOT, own_log=None):
+    """The newest run log, leaving out `own_log`: the scheduler opens its own log before it calls the doctor, so
+    without the skip every run would read its own unfinished log as a stopped run."""
+    logs = sorted(l for l in glob.glob(os.path.join(root, "logs", "scrape-*.log"))
+                  if os.path.basename(l) != own_log)
     if not logs:
         return [Finding("no_run_logs", "warn", "no logs/scrape-*.log on this machine: the scheduled script has never "
                                                "run here; check the task in Task Scheduler (Last Run Result)")]
@@ -245,9 +248,9 @@ def check_ledger(records, bad, today=None):
     return out
 
 
-def diagnose(root=ROOT, fetch=True, today=None):
+def diagnose(root=ROOT, fetch=True, today=None, own_log=None):
     findings = check_git(root, fetch=fetch)
-    findings += check_logs(root)
+    findings += check_logs(root, own_log=own_log)
     records, bad = read_ledger(os.path.join(root, "data", "scrape_runs.jsonl"))
     findings += check_ledger(records, bad, today=today)
     return findings
@@ -257,15 +260,16 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--repair", action="store_true", help="apply the safe fixes, then diagnose again")
     ap.add_argument("--no-fetch", action="store_true", help="do not contact GitHub")
+    ap.add_argument("--own-log", help="file name of the calling run's own log in logs/, which the check skips")
     ap.add_argument("--root", default=ROOT, help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
 
-    findings = diagnose(args.root, fetch=not args.no_fetch)
+    findings = diagnose(args.root, fetch=not args.no_fetch, own_log=args.own_log)
     for f in findings:
         print(f.line())
     if args.repair and any(f.repair for f in findings):
         if repair(findings, root=args.root):
-            findings = diagnose(args.root, fetch=not args.no_fetch)
+            findings = diagnose(args.root, fetch=not args.no_fetch, own_log=args.own_log)
             print("after repair:")
             for f in findings:
                 print(f.line())
