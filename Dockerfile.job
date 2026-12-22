@@ -1,0 +1,45 @@
+# The nightly scrape + warehouse load (scripts/scheduled_scrape.py), for a Cloud Run job or any container host.
+#   docker build -f Dockerfile.job -t homes-job .
+#   docker run --rm homes-job                                   # scrape + checks only: no git, no BigQuery
+#   docker run --rm -e HOMES_GCP_PROJECT=your-gcp-project homes-job   # also loads BigQuery, if bq can sign in
+#
+# Default command: --no-git. The image holds no .git and no credentials, so it cannot commit or push. How a cloud run
+# publishes its data (push to main with a token from Secret Manager, or write to Cloud Storage / BigQuery only) is
+# decided in Phase 3b step 4, after a one-off check that Property24 answers requests from Cloud Run at all.
+# Sign-in for bq: on Cloud Run, the job's attached service account (no key file). Never bake keys into this image.
+# Configuration: the SCRAPE_* variables in .env.example, set on the job, not in code.
+
+# python:3.12-slim (Debian 13), pinned by digest (checked 22 Dec 2026); same base as Dockerfile.app.
+FROM python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+
+# Google Cloud CLI for bq (scripts/load_warehouse.py shells out to it), installed from Google's apt repository as
+# documented at cloud.google.com/sdk/docs/install#deb. Pinned so every build gets the same bq.
+ARG GCLOUD_CLI_VERSION=570.0.0-0
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl gnupg git \
+ && curl -fsSL https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg \
+ && echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main" \
+      > /etc/apt/sources.list.d/google-cloud-sdk.list \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends "google-cloud-cli=${GCLOUD_CLI_VERSION}" \
+ && apt-get purge -y gnupg && apt-get autoremove -y \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+# The whole build context (.dockerignore keeps out .git, .env*, logs and secrets): the job runs the scraper, the
+# checks, the app smoke test and the loader, which between them read most of the repository.
+COPY . .
+
+# Unprivileged user. It owns /app because the run writes data/ and logs/; HOME is where gcloud keeps its config.
+RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin job && chown -R job:job /app
+USER 10001
+
+CMD ["python", "scripts/scheduled_scrape.py", "--no-git", "--runner", "container"]

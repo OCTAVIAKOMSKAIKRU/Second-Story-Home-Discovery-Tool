@@ -1,0 +1,17 @@
+# Build context for Dockerfile.app and Dockerfile.job. Keep it small and free of anything private:
+# the Dockerfiles copy only what they name, and this file stops the rest from reaching the builder at all.
+.git
+.github
+.env
+.env.*
+.streamlit/secrets.toml
+**/__pycache__
+**/*.pyc
+.pytest_cache
+logs
+diag
+*.tmp
+.agents
+.claude
+Dockerfile*
+.dockerignore

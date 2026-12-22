@@ -93,6 +93,20 @@ python -m pytest -q
 
 The app reads the committed snapshot, so it doesn't scrape on start. The basemap is CARTO Voyager (roads, avenues and street names), loaded from CARTO's CDN in the user's browser with no API key. Check CARTO's basemap terms before commercial use. Google Maps tiles were not used: they need a billed API key that would be exposed in the browser.
 
+### In a container
+
+Two images, built and smoke-tested by `.github/workflows/containers.yml` (nothing is pushed or deployed yet). Neither holds `.git`, `.env` or any credential, and both run as a non-root user.
+
+```bash
+docker build -f Dockerfile.app -t homes-app . && docker run --rm -p 8080:8080 homes-app   # http://localhost:8080
+```
+
+```bash
+docker build -f Dockerfile.job -t homes-job . && docker run --rm homes-job   # scrape + checks, no git, no BigQuery
+```
+
+The app image shows the `data/` of the commit it was built from. The job image runs `scripts/scheduled_scrape.py --no-git`; add `-e HOMES_GCP_PROJECT=your-gcp-project` to also load BigQuery once `bq` can sign in. Don't run the job image during the nightly window (20:23 SAST): it sends its own requests to Property24.
+
 ## The demo
 
 `demo/index.html` is a standalone walkthrough of the same four steps, for showing the product without running Python. It reads a frozen snapshot (`python scripts/build_demo_data.py` rebuilds it) with no listing links, so it can never send anyone to a sold home. Motion uses GSAP 3.12.5 from cdnjs (the Finance demo's version); without it, or with reduced motion, final values render at once. Open it through any static server, for example `python -m http.server -d demo`, then visit `http://localhost:8000`.
