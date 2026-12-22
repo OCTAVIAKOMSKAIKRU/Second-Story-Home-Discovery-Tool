@@ -2,7 +2,7 @@
 
 **Status (22 Dec 2026):** loaded and built once, by hand, in the group's GCP project (africa-south1). Not scheduled:
 no loader script and no Dataform release yet, so the warehouse is a snapshot of the files as of the 19 Dec run.
-Exit gate §5: checks 1–3 pass; check 4 is failing as designed because the nightly has not saved a run since 19 Dec.
+Exit gate §5: all four checks pass after the 22 Dec reload (§5.1).
 
 Built only on this repository's own files. It follows the same engineering pattern as the group's other products
 (raw → core → marts → assertions, parity, reconciliation, freshness) but reads and writes **only** `homes_*` datasets.
@@ -103,6 +103,12 @@ cd warehouse && npx @dataform/cli@3.3.0 compile .
 | 2. `assert_homes_runs`, `assert_homes_data` | 0 rows, pass |
 | 3. `homes_suburb_rent` vs `logic.rents.medians()` | 74 of 74 rows; n, median, p25, p75 sums and order-weighted checksums identical, pass |
 | 4. `assert_homes_fresh` | fails for both sources (last saved run 19 Dec), as designed |
+
+Reload, 22 Dec 2026 (after the nightly's stuck 21 Dec commit was pushed): the 134 changed or new listings, 45 rents and
+2 runs were staged, reconciled and merged; the full tables then equal the files (runs 24, listings 901, rents 264, all
+sums and max `last_seen` equal). Parity, `assert_homes_runs` and `assert_homes_data` pass; `homes_suburb_rent` equals
+`logic.rents.medians()` on all 93 rows; `assert_homes_fresh` passes (last saved run 21 Dec) and fails again if no run
+saves by 23 Dec.
 
 Found on the first real run: BigQuery rejects `ARRAY_AGG(... IGNORE NULLS)` as a window function, which `dataform compile`
 does not catch. `homes_run_health` now wraps each value in a STRUCT and drops NULLs when unnested.
