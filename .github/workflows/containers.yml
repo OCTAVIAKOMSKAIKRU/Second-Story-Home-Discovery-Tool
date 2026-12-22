@@ -1,0 +1,70 @@
+name: containers
+# Builds both images (Dockerfile.app, Dockerfile.job) and smoke-tests them. Pushes nothing, needs no GCP credentials
+# and touches no data. Pushing to Artifact Registry comes later (Phase 3b step 4), with Workload Identity Federation.
+# Not run on data-only commits (the nightly): the code that builds the image is what changes here.
+on:
+  push:
+    paths:
+      - "Dockerfile.*"
+      - ".dockerignore"
+      - "requirements.txt"
+      - "app.py"
+      - "run_scrape.py"
+      - "logic/**"
+      - "ui/**"
+      - "scraper/**"
+      - "scripts/**"
+      - ".streamlit/**"
+      - ".github/workflows/containers.yml"
+  pull_request:
+    paths:
+      - "Dockerfile.*"
+      - ".dockerignore"
+      - "requirements.txt"
+      - "app.py"
+      - "run_scrape.py"
+      - "logic/**"
+      - "ui/**"
+      - "scraper/**"
+      - "scripts/**"
+      - ".streamlit/**"
+      - ".github/workflows/containers.yml"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false   # nothing here pushes; keep the token out of .git/config
+      - name: Build the app image
+        run: docker build -f Dockerfile.app -t homes-app:ci .
+      - name: App answers on its health endpoint and renders without a Python error
+        run: |
+          docker run -d --name app -p 8080:8080 homes-app:ci
+          for i in $(seq 1 30); do
+            [ "$(curl -s http://localhost:8080/_stcore/health)" = "ok" ] && break
+            sleep 2
+          done
+          [ "$(curl -s http://localhost:8080/_stcore/health)" = "ok" ] || { docker logs app; exit 1; }
+          curl -fsS -o /dev/null http://localhost:8080/
+          # Runs the whole script once outside the server, the same smoke test the nightly uses.
+          docker exec app python app.py > /dev/null
+          [ "$(docker exec app id -u)" = "10001" ] || { echo "app must not run as root"; exit 1; }
+          docker exec app sh -c 'test ! -e .git && test ! -e .env' || { echo ".git or .env leaked into the image"; exit 1; }
+          docker rm -f app
+      - name: Build the job image
+        run: docker build -f Dockerfile.job -t homes-job:ci .
+      - name: Job image has its tools and passes the data checks (no scrape, no git, no BigQuery)
+        run: |
+          docker run --rm homes-job:ci sh -c '
+            set -e
+            [ "$(id -u)" = "10001" ]
+            test ! -e .git && test ! -e .env
+            git --version
+            bq version
+            python -c "import bs4, pandas, requests, streamlit"
+            python scripts/check_data.py
+            python app.py > /dev/null'
