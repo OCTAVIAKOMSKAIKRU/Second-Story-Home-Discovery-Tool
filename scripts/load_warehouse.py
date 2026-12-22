@@ -16,7 +16,9 @@ Per table, each step must pass before the next:
                 a truncated or reverted file (override with --allow-shrink once you know why)
   3. stage      bq load --replace into homes_raw._stage_<table>
   4. reconcile  the staged table's rows, distinct ids and sums equal the file's (computed here, in Python)
-  5. swap       bq cp -f stage -> table (one atomic job), then remove the stage table this script made
+  5. swap       one MERGE that empties the table and inserts the staged rows (atomic), so the table keeps its
+                partitioning, descriptions and labels; then remove the stage table this script made. A first load
+                (no table yet) copies the stage table instead
 
 Known failures and what the loader does (code: cause -> action):
   config_missing      HOMES_GCP_PROJECT unset, or bq not installed          -> stop before any call; say how to fix
@@ -201,6 +203,9 @@ class Bq:
         p = self("query", "--nouse_legacy_sql", "--format=json", "--max_rows=10", sql)
         return json.loads(p.stdout or "[]")
 
+    def dml(self, sql):
+        return self("query", "--nouse_legacy_sql", sql)
+
     def exists(self, ref):
         # Only "Not found" means absent. A sign-in or network error must not read as absent: that would skip the
         # shrink guard (a table that "does not exist" is a first load).
@@ -215,6 +220,17 @@ def stage_stats_sql(project, t: Table, table):
     sums = ", ".join(f"SUM(SAFE_CAST({c} AS FLOAT64)) AS s_{c}" for c in t.sums)
     return (f"SELECT COUNT(*) AS rows_, COUNT(DISTINCT {t.key}) AS distinct_, {sums} "
             f"FROM {_fq(f'{project}.{DATASET}.{table}')}")
+
+
+def swap_sql(project, t: Table, root=ROOT):
+    """One atomic statement that replaces every row of the table with the staged rows. Columns are named from the
+    schema file, so a table whose columns are in another order still gets each value in the right column."""
+    with open(os.path.join(root, t.schema), encoding="utf-8") as f:
+        cols = ", ".join(f"`{c['name']}`" for c in json.load(f))
+    return (f"MERGE {_fq(f'{project}.{DATASET}.{t.name}')} t "
+            f"USING {_fq(f'{project}.{DATASET}._stage_{t.name}')} s ON FALSE "
+            f"WHEN NOT MATCHED BY SOURCE THEN DELETE "
+            f"WHEN NOT MATCHED THEN INSERT ({cols}) VALUES ({cols})")
 
 
 def reconcile(t: Table, expected: Profile, got: dict, tol=0.01):
@@ -234,7 +250,8 @@ def reconcile(t: Table, expected: Profile, got: dict, tol=0.01):
 def load_table(bq: Bq, t: Table, prof: Profile, allow_shrink=False, root=ROOT, say=print):
     project = bq.project
     final, stage = f"{DATASET}.{t.name}", f"{DATASET}._stage_{t.name}"
-    if bq.exists(f"{project}:{final}"):
+    first = not bq.exists(f"{project}:{final}")
+    if not first:
         loaded = int(bq.query(f"SELECT COUNT(*) AS n FROM {_fq(f'{project}.{final}')}")[0]["n"])
         if prof.rows < loaded and not allow_shrink:
             raise LoadError("shrink", f"{t.path} has {prof.rows} rows but {final} holds {loaded}; the history only "
@@ -253,8 +270,12 @@ def load_table(bq: Bq, t: Table, prof: Profile, allow_shrink=False, root=ROOT, s
             raise LoadError("reconcile_mismatch", f"{t.name}: staged table differs from the file ({'; '.join(diff)}); "
                                                   f"{final} left unchanged")
         say(f"{t.name}.reconcile: rows {prof.rows}, distinct {prof.distinct}, sums equal")
-        bq("cp", "-f", stage, final)
-        bq("update", "--set_label=brand:homes", "--set_label=layer:raw", final)
+        if first:
+            bq("cp", "-f", stage, final)
+            bq("update", "--set_label=brand:homes", "--set_label=layer:raw", final)
+        else:
+            # Not `bq cp -f`: a copy from the unpartitioned stage would drop scrape_runs' partitioning (or fail).
+            bq.dml(swap_sql(project, t, root))
         say(f"{t.name}.swap: {final} replaced")
     finally:
         try:

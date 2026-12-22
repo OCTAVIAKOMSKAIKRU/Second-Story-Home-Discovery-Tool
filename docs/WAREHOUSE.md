@@ -59,7 +59,8 @@ python scripts/load_warehouse.py
 Per table: **validate** the file against `schemas/*.bq.json` (header, type and mode of every value, unique ids) →
 **guard** (the file may not have fewer rows than the loaded table: the history only grows) → **stage** with
 `bq load --replace` into `homes_raw._stage_<table>` → **reconcile** rows, distinct ids and column sums against the file →
-**swap** with one `bq cp -f`, then remove the stage table. A table that fails any step is skipped and the loaded copy
+**swap** with one atomic `MERGE` that empties the table and inserts the staged rows (a copy job would drop
+`scrape_runs`' partitioning), then remove the stage table. A table that fails any step is skipped and the loaded copy
 stays as it was; the other tables still load. Transient BigQuery errors are retried 3 times with backoff; a sign-in
 or permission error is not. Re-running is safe: each load is the whole file (idempotent, PHASE3 §2). No expiry on
 `homes_*`: public adverts with no personal data, and the value is in the history.
