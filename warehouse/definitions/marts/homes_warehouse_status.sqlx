@@ -1,0 +1,16 @@
+config {
+  type: "view",
+  schema: "homes_marts",
+  description: "The latest event per table load and per assertion: status, what the step checks, why it failed, and when. Read this first when a load or a check fails.",
+  tags: ["homes", "ops"]
+}
+SELECT * EXCEPT (rn)
+FROM (
+  SELECT
+    kind, object, status, code, description, reason, failing_rows,
+    FORMAT_TIMESTAMP('%Y-%m-%d %H:%M:%S', event_at, '${dataform.projectConfig.vars.local_tz}') AS event_at_sast,
+    event_at, load_id, details,
+    ROW_NUMBER() OVER (PARTITION BY kind, object ORDER BY event_at DESC) AS rn
+  FROM ${ref("warehouse_events")}
+)
+WHERE rn = 1

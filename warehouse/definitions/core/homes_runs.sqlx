@@ -1,8 +1,7 @@
 config {
-  type: "table",
+  type: "view",
   schema: "homes_core",
-  description: "One row per scrape run (listings and rents), from the run ledger. Times in UTC; run_date in SA time.",
-  bigquery: { partitionBy: "run_date", clusterBy: ["source", "outcome"] },
+  description: "View, current after every load. One row per scrape run (listings and rents), from the run ledger. Times in UTC; run_date in SA time.",
   tags: ["homes"]
 }
 js { const tz = dataform.projectConfig.vars.local_tz; }

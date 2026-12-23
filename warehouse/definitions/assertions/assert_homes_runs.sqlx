@@ -1,4 +1,4 @@
 config { type: "assertion", description: "Every saved run balanced; no run without an outcome.", tags: ["homes"] }
-SELECT run_id, 'saved but not balanced' AS problem FROM ${ref("homes_runs")} WHERE outcome = 'saved' AND NOT IFNULL(balanced, FALSE)
+SELECT run_id AS id, 'saved but not balanced' AS problem FROM ${ref("homes_runs")} WHERE outcome = 'saved' AND NOT IFNULL(balanced, FALSE)
 UNION ALL
 SELECT run_id, 'missing outcome' FROM ${ref("homes_runs")} WHERE outcome IS NULL

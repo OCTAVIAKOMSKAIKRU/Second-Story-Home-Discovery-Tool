@@ -1,4 +1,5 @@
-"""The warehouse loader against a fake bq: validation, the shrink guard, retries, reconcile and the swap order."""
+"""The warehouse loader against a fake bq: validation, the shrink guard, retries, reconcile, the swap order, the
+checks after the loads and the events they record."""
 import json
 import os
 import shutil
@@ -19,15 +20,19 @@ def repo(tmp_path):
     for t in L.TABLES:
         shutil.copy(os.path.join(ROOT, t.path), tmp_path / t.path)
         shutil.copy(os.path.join(ROOT, t.schema), tmp_path / t.schema)
+    shutil.copy(os.path.join(ROOT, L.EVENTS_SCHEMA), tmp_path / L.EVENTS_SCHEMA)
+    shutil.copytree(os.path.join(ROOT, L.ASSERTIONS_DIR), tmp_path / L.ASSERTIONS_DIR)
     return str(tmp_path)
 
 
 class FakeBq:
     """Answers bq commands like BigQuery would after loading the given profiles."""
 
-    def __init__(self, repo, loaded=None, fail=None, stage_skew=0, dataset=True, signed_in=True):
+    def __init__(self, repo, loaded=None, fail=None, stage_skew=0, dataset=True, signed_in=True, events=False,
+                 check_rows=(), broken=()):
         self.calls, self.repo, self.loaded = [], repo, loaded or {}
         self.fail, self.stage_skew, self.dataset, self.signed_in = list(fail or []), stage_skew, dataset, signed_in
+        self.events, self.check_rows, self.broken, self.written = events, list(check_rows), set(broken), []
 
     def __call__(self, cmd):
         args = cmd[4:]  # after exe, --project_id, --location, --quiet
@@ -41,12 +46,18 @@ class FakeBq:
             return types.SimpleNamespace(returncode=1, stdout="", stderr=code)
         if args[0] == "show":
             ref = args[-1].split(":")[1]
-            there = self.dataset if ref == L.DATASET else ref.split(".")[1] in self.loaded
+            there = (self.dataset if ref == L.DATASET else self.events if ref == f"{L.ASSERT_DATASET}.{L.EVENTS}"
+                     else ref.split(".")[1] in self.loaded)
             return types.SimpleNamespace(returncode=0 if there else 2, stdout="", stderr="Not found")
         if args[0] == "query":
             sql = args[-1]
             if sql.startswith("MERGE"):
                 return ok
+            if " AS assertion" in sql:  # the checks: one UNION query, or one per assertion after it fails
+                if any(f"{L.ASSERT_DATASET}.{b}`" in sql for b in self.broken):
+                    return types.SimpleNamespace(returncode=1, stdout="", stderr="Not found: Table homes_assertions.x")
+                rows = [r for r in self.check_rows if f"'{r['assertion']}'" in sql]
+                return types.SimpleNamespace(returncode=0, stdout=json.dumps(rows), stderr="")
             if sql.startswith("SELECT COUNT(*) AS n"):
                 name = sql.split(".")[-1].rstrip("`")
                 return types.SimpleNamespace(returncode=0, stdout=json.dumps([{"n": str(self.loaded[name])}]), stderr="")
@@ -56,6 +67,9 @@ class FakeBq:
             row = {"rows_": str(p.rows + self.stage_skew), "distinct_": str(p.distinct)}
             row.update({f"s_{c}": str(v) for c, v in p.sums.items()})
             return types.SimpleNamespace(returncode=0, stdout=json.dumps([row]), stderr="")
+        if args[0] == "load" and args[-2].endswith(".jsonl") and f"{L.ASSERT_DATASET}.{L.EVENTS}" in args:
+            with open(args[-2], encoding="utf-8") as f:
+                self.written += [json.loads(l) for l in f]
         return ok
 
 
@@ -233,3 +247,79 @@ def test_swap_sql_names_every_column_and_is_one_statement():
     assert sql.startswith("MERGE `p.homes_raw.scrape_runs` t USING `p.homes_raw._stage_scrape_runs` s ON FALSE")
     assert "WHEN NOT MATCHED BY SOURCE THEN DELETE" in sql and ";" not in sql
     assert sql.count("`run_id`") == 2 and all(f"`{c}`" in sql for c in cols)
+
+
+ALL_LOADED = {"scrape_runs": 1, "listing_history": 1, "rent_listings": 1}
+
+
+def test_checks_pass_and_every_step_is_recorded(repo, monkeypatch):
+    fake = FakeBq(repo, loaded=ALL_LOADED, events=True)
+    code, lines = run(repo, fake, monkeypatch=monkeypatch)
+    assert code == 0, lines
+    assert "checks: all 3 passed" in lines and "events: 6 recorded in homes_assertions.warehouse_events" in lines
+    loads = [e for e in fake.written if e["kind"] == "load"]
+    checks = [e for e in fake.written if e["kind"] == "assertion"]
+    assert [(e["object"], e["status"]) for e in loads] == [(t.name, "ok") for t in L.TABLES]
+    assert {e["status"] for e in checks} == {"pass"} and all(e["description"] for e in fake.written)
+    assert len({e["load_id"] for e in fake.written}) == 1
+    assert all(e["event_at"].endswith("Z") and e["started_at"] <= e["event_at"] for e in fake.written)
+    with open(os.path.join(ROOT, L.EVENTS_SCHEMA)) as f:
+        cols = {c["name"] for c in json.load(f)}
+    assert all(set(e) <= cols for e in fake.written)  # nothing BigQuery would refuse as an unknown field
+
+
+def test_a_failing_check_is_recorded_with_its_reasons_and_exits_3(repo, monkeypatch):
+    rows = [{"assertion": "assert_homes_fresh", "problem": "property24: no saved run since 2026-12-19 22:50 SAST",
+             "n": "1", "ids": ["property24"]},
+            {"assertion": "assert_homes_data", "problem": "listing: no suburb_key in URL", "n": "2", "ids": ["a", "b"]},
+            {"assertion": "assert_homes_data", "problem": "rent: unparseable last_seen", "n": "5", "ids": ["c"]}]
+    fake = FakeBq(repo, loaded=ALL_LOADED, events=True, check_rows=rows)
+    code, lines = run(repo, fake, monkeypatch=monkeypatch)
+    assert code == 3, lines
+    data = next(e for e in fake.written if e["object"] == "assert_homes_data")
+    assert (data["status"], data["code"], data["failing_rows"]) == ("fail", "check_failed", 7)
+    assert data["reason"] == "rent: unparseable last_seen (x5); listing: no suburb_key in URL (x2)"
+    assert data["details"]["problems"][0]["ids"] == ["a", "b"]
+    assert "checks: failed assert_homes_data, assert_homes_fresh" in lines
+
+
+def test_a_broken_check_is_named_not_hidden(repo, monkeypatch):
+    fake = FakeBq(repo, loaded=ALL_LOADED, events=True, broken={"assert_homes_runs"})
+    code, lines = run(repo, fake, monkeypatch=monkeypatch)
+    assert code == 3
+    status = {e["object"]: (e["status"], e["code"]) for e in fake.written if e["kind"] == "assertion"}
+    assert status == {"assert_homes_data": ("pass", ""), "assert_homes_fresh": ("pass", ""),
+                      "assert_homes_runs": ("error", "check_error")}
+
+
+def test_a_skipped_or_failed_table_is_recorded_with_code_and_reason(repo, monkeypatch):
+    with open(os.path.join(repo, "data/rent_listings.csv"), "a", encoding="utf-8") as f:
+        f.write("x,k,S,T,Flat,two,7500,2026-12-19,2026-12-19\n")
+    fake = FakeBq(repo, loaded=ALL_LOADED, events=True, stage_skew=1)
+    code, lines = run(repo, fake, monkeypatch=monkeypatch)
+    assert code == 1
+    ev = {e["object"]: e for e in fake.written if e["kind"] == "load"}
+    assert (ev["rent_listings"]["status"], ev["rent_listings"]["code"]) == ("skipped", "bad_value")
+    assert ev["scrape_runs"]["code"] == "reconcile_mismatch" and "left unchanged" in ev["scrape_runs"]["reason"]
+    assert ev["scrape_runs"]["rows_loaded"] is None
+
+
+def test_no_events_table_still_loads_and_checks(repo, monkeypatch):
+    fake = FakeBq(repo, loaded=ALL_LOADED)
+    code, lines = run(repo, fake, monkeypatch=monkeypatch)
+    assert code == 0 and any(l.startswith("events.events_missing") for l in lines)
+
+
+def test_no_checks_flag(repo, monkeypatch):
+    fake = FakeBq(repo, loaded=ALL_LOADED, events=True)
+    code, lines = run(repo, fake, "--no-checks", monkeypatch=monkeypatch)
+    assert code == 0 and not fake.written and not any("AS assertion" in a[-1] for a in fake.calls)
+
+
+def test_every_assertion_returns_id_and_problem():
+    for name, desc in L.assertions():
+        with open(os.path.join(ROOT, L.ASSERTIONS_DIR, name + ".sqlx"), encoding="utf-8") as f:
+            sql = f.read().split("}", 1)[1] if name != "assert_homes_fresh" else f.read()
+        assert desc, name
+        assert " AS id" in sql or "AS id," in sql, f"{name} must name its first column id"
+        assert "problem" in sql, f"{name} must return a problem (the reason)"

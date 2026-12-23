@@ -1,8 +1,7 @@
 config {
-  type: "table",
+  type: "view",
   schema: "homes_core",
-  description: "One row per rent advert, with is_home and size band exactly as logic/rents.py. Every advert is kept; the marts apply the filters.",
-  bigquery: { clusterBy: ["suburb_key"] },
+  description: "View, current after every load. One row per rent advert, with is_home and size band exactly as logic/rents.py. Every advert is kept; the marts apply the filters.",
   tags: ["homes"]
 }
 js { const { RULES, re, bandSql } = require("includes/homes"); }

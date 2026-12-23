@@ -1,7 +1,7 @@
 config {
-  type: "table",
+  type: "view",
   schema: "homes_marts",
-  description: "Local rent per suburb and size band, plus band 'all': the same table as logic/rents.py medians(). Recent (90 days), in range, homes only. Rows with n < 3 are kept and flagged usable = FALSE (the app shows nothing for them).",
+  description: "View, current after every load. Local rent per suburb and size band, plus band 'all': the same table as logic/rents.py medians(). Recent (90 days), in range, homes only. Rows with n < 3 are kept and flagged usable = FALSE (the app shows nothing for them).",
   tags: ["homes"]
 }
 js { const { RULES } = require("includes/homes"); }
