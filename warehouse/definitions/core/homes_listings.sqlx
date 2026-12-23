@@ -1,8 +1,7 @@
 config {
-  type: "table",
+  type: "view",
   schema: "homes_core",
-  description: "One row per sale listing, with the app's rules: suburb_key from the URL (logic/location.py), price only within R50k-R50m (POA and mis-reads are NULL), bedrooms only when > 0, availability as logic/availability.py.",
-  bigquery: { clusterBy: ["suburb_key"] },
+  description: "View, current after every load. One row per sale listing, with the app's rules: suburb_key from the URL (logic/location.py), price only within R50k-R50m (POA and mis-reads are NULL), bedrooms only when > 0, availability as logic/availability.py.",
   tags: ["homes"]
 }
 js {

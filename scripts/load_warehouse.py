@@ -20,6 +20,13 @@ Per table, each step must pass before the next:
                 partitioning, descriptions and labels; then remove the stage table this script made. A first load
                 (no table yet) copies the stage table instead
 
+After the loads (skip with --no-checks):
+  6. checks     run every assertion in warehouse/definitions/assertions against the fresh data. homes_core and
+                homes_marts are views, so they already reflect this load; nothing needs rebuilding
+  7. events     append one row per table load and one per assertion to homes_assertions.warehouse_events: status,
+                code, what the step checks, why it failed, failing ids, timestamps. homes_marts.homes_warehouse_status
+                shows the latest of each
+
 Known failures and what the loader does (code: cause -> action):
   config_missing      HOMES_GCP_PROJECT unset, or bq not installed          -> stop before any call; say how to fix
   not_signed_in       bq has no credentials                                  -> stop; say `gcloud auth login`
@@ -29,21 +36,34 @@ Known failures and what the loader does (code: cause -> action):
   shrink              file has fewer rows than the loaded table              -> skip this table unless --allow-shrink
   transient           BigQuery 5xx, rate limit, timeout, connection reset    -> retry 3 times with backoff
   reconcile_mismatch  staged table differs from the file                     -> no swap; the loaded table is unchanged
-Exit code 0 when every table loaded, 1 otherwise. Output is key: value lines; no data rows, no credentials.
+  check_failed        an assertion returned rows                             -> recorded with its reasons; exit 3
+  check_error         an assertion could not run (missing or broken view)    -> recorded with the error; exit 3
+  events_missing      homes_assertions.warehouse_events does not exist       -> loads and checks still run; nothing
+                                                                                recorded (create it once, §3)
+Exit code 0 when every table loaded and every check passed, 1 when a table failed to load, 3 when every table loaded
+but a check failed or could not run. Output is key: value lines; no data rows, no credentials.
 """
 import argparse
 import csv
+import glob
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATASET = "homes_raw"
+ASSERT_DATASET = "homes_assertions"
+EVENTS = "warehouse_events"
+EVENTS_SCHEMA = "schemas/warehouse_events.bq.json"
+ASSERTIONS_DIR = "warehouse/definitions/assertions"
 LOCATION = "africa-south1"
 TRANSIENT = re.compile(r"backendError|internalError|rateLimitExceeded|HTTP 5\d\d|\b50[0-4]\b|timed? ?out|"
                        r"Connection reset|ConnectionError|temporarily unavailable", re.I)
@@ -199,8 +219,8 @@ class Bq:
                 continue
             raise LoadError("bq_failed", f"bq {args[0]} failed: {err.strip()[-300:]}")
 
-    def query(self, sql):
-        p = self("query", "--nouse_legacy_sql", "--format=json", "--max_rows=10", sql)
+    def query(self, sql, max_rows=10):
+        p = self("query", "--nouse_legacy_sql", "--format=json", f"--max_rows={max_rows}", sql)
         return json.loads(p.stdout or "[]")
 
     def dml(self, sql):
@@ -284,12 +304,113 @@ def load_table(bq: Bq, t: Table, prof: Profile, allow_shrink=False, root=ROOT, s
             say(f"{t.name}.cleanup: could not remove {stage} ({e})")
 
 
+# ---------- 6. checks and 7. events ----------
+
+def _now():
+    return datetime.now(timezone.utc)
+
+
+def _ts(d):
+    return d.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def assertions(root=ROOT):
+    """(name, description) for every assertion in the Dataform project: the repository is the list of checks."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(root, ASSERTIONS_DIR, "*.sqlx"))):
+        with open(path, encoding="utf-8") as f:
+            m = re.search(r'description:\s*"((?:[^"\\]|\\.)*)"', f.read())
+        out.append((os.path.splitext(os.path.basename(path))[0], m.group(1) if m else ""))
+    return out
+
+
+def check_sql(project, name):
+    """Every assertion returns `id` and `problem` (the reason); a passing one returns no rows."""
+    return (f"SELECT '{name}' AS assertion, problem, COUNT(*) AS n, "
+            f"ARRAY_AGG(CAST(id AS STRING) IGNORE NULLS ORDER BY CAST(id AS STRING) LIMIT 5) AS ids "
+            f"FROM {_fq(f'{project}.{ASSERT_DATASET}.{name}')} GROUP BY problem")
+
+
+def run_checks(bq: Bq, load_id, runner, root=ROOT, say=print):
+    """One query for all assertions; if it fails, one per assertion, so a broken view is named, not hidden."""
+    checks = assertions(root)
+    started = _now()
+    by_name, errors = {n: [] for n, _ in checks}, {}
+    try:
+        rows = bq.query(" UNION ALL ".join(check_sql(bq.project, n) for n, _ in checks), max_rows=1000)
+        for r in rows:
+            by_name[r["assertion"]].append(r)
+    except LoadError:
+        for n, _ in checks:
+            try:
+                by_name[n] = bq.query(check_sql(bq.project, n), max_rows=1000)
+            except LoadError as e:
+                errors[n] = str(e)
+    events = []
+    for name, desc in checks:
+        rows = by_name[name]
+        failing = sum(int(r["n"]) for r in rows)
+        if name in errors:
+            status, code, reason = "error", "check_error", errors[name][:1000]
+        elif failing:
+            status, code = "fail", "check_failed"
+            reason = "; ".join(f"{r['problem']} (x{r['n']})" for r in sorted(rows, key=lambda r: -int(r["n"])))[:1000]
+        else:
+            status, code, reason = "pass", "", ""
+        say(f"{name}.check: {status}" + (f": {reason}" if reason else ""))
+        events.append(dict(event_at=_ts(_now()), load_id=load_id, kind="assertion", object=name, status=status,
+                           code=code, description=desc, reason=reason, failing_rows=failing,
+                           started_at=_ts(started), runner=runner,
+                           details={"problems": [{"problem": r["problem"], "n": int(r["n"]), "ids": r.get("ids") or []}
+                                                 for r in rows]}))
+    return events
+
+
+def write_events(bq: Bq, events, root=ROOT, say=print):
+    """Append the events with a load job (no SQL built from values). Never fails the load: it only reports."""
+    if not events:
+        return True
+    target = f"{ASSERT_DATASET}.{EVENTS}"
+    try:
+        if not bq.exists(f"{bq.project}:{target}"):
+            say(f"events.events_missing: {target} does not exist; nothing recorded (create it once, docs/WAREHOUSE.md §3)")
+            return False
+        fd, path = tempfile.mkstemp(suffix=".jsonl")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                for e in events:
+                    f.write(json.dumps(e) + "\n")
+            bq("load", "--noreplace", "--source_format=NEWLINE_DELIMITED_JSON", target, path,
+               os.path.join(root, EVENTS_SCHEMA))
+        finally:
+            os.remove(path)
+    except LoadError as e:
+        say(f"events.write_failed: {e}")
+        return False
+    say(f"events: {len(events)} recorded in {target}")
+    return True
+
+
+def load_event(load_id, runner, t: Table, started, status, code="", reason="", prof: Profile = None):
+    return dict(event_at=_ts(_now()), load_id=load_id, kind="load", object=t.name, status=status, code=code,
+                description=f"{t.path} validated (schema, types, unique {t.key}), not shrunk, staged and reconciled "
+                            f"(rows, distinct ids, sums of {', '.join(t.sums)}) before an atomic swap into "
+                            f"{DATASET}.{t.name}",
+                reason=reason[:1000], rows_loaded=prof.rows if prof and status == "ok" else None,
+                started_at=_ts(started), runner=runner,
+                details={"rows": prof.rows, "distinct": prof.distinct, "sums": prof.sums} if prof else None)
+
+
 def main(argv=None, runner=None, root=ROOT, say=print):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--dry-run", action="store_true", help="validate the files and print the plan only")
     ap.add_argument("--allow-shrink", action="store_true", help="load even when a file has fewer rows than its table")
     ap.add_argument("--only", choices=[t.name for t in TABLES], action="append", help="load only this table")
+    ap.add_argument("--no-checks", action="store_true", help="skip the assertions and the events after the loads")
     args = ap.parse_args(argv)
+    started = _now()
+    load_id = f"load-{started:%Y%m%dT%H%M%SZ}-{secrets.token_hex(3)}"
+    where = os.environ.get("SCRAPE_RUNNER", "local")
     tables = [t for t in TABLES if not args.only or t.name in args.only]
 
     profiles, failed = {}, []
@@ -318,18 +439,39 @@ def main(argv=None, runner=None, root=ROOT, say=print):
     except LoadError as e:
         say(f"load.{e.code}: {e}")
         return 1
+    events = []
     for t in tables:
+        prof, t0 = profiles[t.name], _now()
         if t.name in failed:
+            code, msg = prof.problems[0]
+            events.append(load_event(load_id, where, t, t0, "skipped", code,
+                                     "; ".join(m for _, m in prof.problems), prof))
             continue
         try:
-            load_table(bq, t, profiles[t.name], args.allow_shrink, root, say)
+            load_table(bq, t, prof, args.allow_shrink, root, say)
+            events.append(load_event(load_id, where, t, t0, "ok", prof=prof))
         except LoadError as e:
             say(f"{t.name}.{e.code}: {e}")
             failed.append(t.name)
+            events.append(load_event(load_id, where, t, t0, "failed", e.code, str(e), prof))
             if e.code == "not_signed_in":
                 break
     say(f"load: {'failed ' + ', '.join(failed) if failed else 'all tables loaded'}")
-    return 1 if failed else 0
+    bad_checks = []
+    if not args.no_checks:
+        if any(e["code"] == "not_signed_in" for e in events):
+            say("checks: skipped (not signed in)")
+        else:
+            try:
+                checks = run_checks(bq, load_id, where, root, say)
+            except LoadError as e:
+                say(f"checks.{e.code}: {e}")
+                checks = []
+            events += checks
+            bad_checks = [c["object"] for c in checks if c["status"] != "pass"]
+            say(f"checks: {'failed ' + ', '.join(bad_checks) if bad_checks else f'all {len(checks)} passed'}")
+            write_events(bq, events, root, say)
+    return 1 if failed else 3 if bad_checks else 0
 
 
 if __name__ == "__main__":

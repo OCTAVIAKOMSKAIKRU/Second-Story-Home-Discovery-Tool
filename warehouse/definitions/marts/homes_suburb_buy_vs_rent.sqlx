@@ -1,7 +1,7 @@
 config {
-  type: "table",
+  type: "view",
   schema: "homes_marts",
-  description: "Per suburb: listings a buyer sees today (live, recent, under offer) and their median price, beside the usable all-sizes local rent. Observed values only: no bond maths here, that depends on each buyer.",
+  description: "View, current after every load. Per suburb: listings a buyer sees today (live, recent, under offer) and their median price, beside the usable all-sizes local rent. Observed values only: no bond maths here, that depends on each buyer.",
   tags: ["homes"]
 }
 WITH shown AS (

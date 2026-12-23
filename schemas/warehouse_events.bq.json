@@ -1,0 +1,15 @@
+[
+  {"name": "event_at", "type": "TIMESTAMP", "mode": "REQUIRED", "description": "UTC; when the step finished. Partition column"},
+  {"name": "load_id", "type": "STRING", "mode": "REQUIRED", "description": "load-YYYYMMDDTHHMMSSZ-xxxxxx; one per loader run, shared by its events"},
+  {"name": "kind", "type": "STRING", "mode": "REQUIRED", "description": "load (one table) or assertion (one check after the loads)"},
+  {"name": "object", "type": "STRING", "mode": "REQUIRED", "description": "table name (homes_raw) or assertion name (homes_assertions)"},
+  {"name": "status", "type": "STRING", "mode": "REQUIRED", "description": "load: ok, failed, skipped. assertion: pass, fail, error"},
+  {"name": "code", "type": "STRING", "description": "the loader's problem code (schema_drift, shrink, reconcile_mismatch, ...); empty when ok"},
+  {"name": "description", "type": "STRING", "description": "what the step guarantees (load) or checks (assertion)"},
+  {"name": "reason", "type": "STRING", "description": "why it failed, in words: the loader's message or the assertion's problems with counts"},
+  {"name": "failing_rows", "type": "INTEGER", "description": "assertion: rows returned (0 = pass)"},
+  {"name": "rows_loaded", "type": "INTEGER", "description": "load: rows in the file that was loaded"},
+  {"name": "started_at", "type": "TIMESTAMP", "description": "UTC; when the step started"},
+  {"name": "runner", "type": "STRING", "description": "where the loader ran: local, container, github"},
+  {"name": "details", "type": "JSON", "description": "assertion: up to 5 failing ids per problem. load: sums reconciled"}
+]

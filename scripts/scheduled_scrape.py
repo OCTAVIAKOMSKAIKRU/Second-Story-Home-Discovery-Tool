@@ -139,9 +139,11 @@ def main(argv=None):
             _log_line(log, "warehouse load skipped" + ("" if args.no_warehouse else ": HOMES_GCP_PROJECT is not set"))
         else:
             # After the commit: the files are already safe in git, so a failed load costs nothing but a retry tomorrow.
-            warehouse = "loaded" if step(log, "warehouse load", [py, "scripts/load_warehouse.py"]) == 0 else "failed"
+            # 0 loaded and every check passed; 3 loaded but a check failed (see homes_marts.homes_warehouse_status)
+            code = step(log, "warehouse load", [py, "scripts/load_warehouse.py"])
+            warehouse = {0: "loaded", 3: "loaded, checks failed"}.get(code, "failed")
         _log_line(log, f"done: scrape {outcome}, rents {rents}, warehouse {warehouse}; log {os.path.relpath(log_path, ROOT)}")
-    return scrape or int(rents not in ("saved", "skipped")) or int(warehouse == "failed")
+    return scrape or int(rents not in ("saved", "skipped")) or int(warehouse != "loaded" and warehouse != "skipped")
 
 
 if __name__ == "__main__":

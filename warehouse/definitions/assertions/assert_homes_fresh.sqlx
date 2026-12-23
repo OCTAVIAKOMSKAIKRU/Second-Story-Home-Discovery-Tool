@@ -3,7 +3,10 @@ config {
   description: "A failure must reach a person (PHASE3 §4.3): fails when a source has had no saved run for more than 2 days. Would have failed on 22 Dec 2026 (last saved run 19 Dec).",
   tags: ["homes", "ops"]
 }
-SELECT source, MAX(started_at) AS last_saved_run
+SELECT source AS id,
+       FORMAT('%s: no saved run since %s SAST (more than 2 days)', source,
+              FORMAT_TIMESTAMP('%Y-%m-%d %H:%M', MAX(started_at), '${dataform.projectConfig.vars.local_tz}')) AS problem,
+       MAX(started_at) AS last_saved_run
 FROM ${ref("homes_runs")} WHERE outcome = 'saved'
 GROUP BY source
 HAVING MAX(started_at) < TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 2 DAY)

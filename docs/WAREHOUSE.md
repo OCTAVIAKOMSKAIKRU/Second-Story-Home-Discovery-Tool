@@ -1,8 +1,9 @@
 # Homes warehouse (BigQuery + Dataform)
 
-**Status (22 Dec 2026):** loaded and built once, by hand, in the group's GCP project (africa-south1). Not scheduled:
-no loader script and no Dataform release yet, so the warehouse is a snapshot of the files as of the 19 Dec run.
-Exit gate §5: all four checks pass after the 22 Dec reload (§5.1).
+**Status (23 Dec 2026):** loaded after every nightly by `scripts/load_warehouse.py` on the PC (§3). `homes_core` and
+`homes_marts` are **views**, so they show each load the moment it lands; nothing needs rebuilding. After every load the
+loader runs the assertions and records every step, with what it checks, why it failed and when, in
+`homes_assertions.warehouse_events` (§3.2). Exit gate §5: all four checks pass on the 22 Dec data (§5.1).
 
 Built only on this repository's own files. It follows the same engineering pattern as the group's other products
 (raw → core → marts → assertions, parity, reconciliation, freshness) but reads and writes **only** `homes_*` datasets.
@@ -18,16 +19,23 @@ alert when the nightly collection stops (as it did after 19 Dec 2026, unnoticed 
 | Dataset | Object | One row per | Rule source |
 |---|---|---|---|
 | `homes_raw` | `scrape_runs`, `listing_history`, `rent_listings` | file row, as loaded | `schemas/*.bq.json` |
-| `homes_core` | `homes_runs` | scrape run | ledger |
+| `homes_core` (views) | `homes_runs` | scrape run | ledger |
 | | `homes_listings` | sale listing: suburb key, valid price, availability | `logic/location.py`, `assumptions.py`, `availability.py` |
 | | `homes_rents` | rent advert: is_home, in range, size band | `logic/rents.py` |
-| | `homes_source_parity` (view) | file: raw rows, distinct ids, core rows | |
-| `homes_marts` | `homes_suburb_rent` | suburb × band (+ all): n, median, p25, p75, usable | `rents.medians()` |
+| | `homes_source_parity` | file: raw rows, distinct ids, core rows | |
+| `homes_marts` (views) | `homes_suburb_rent` | suburb × band (+ all): n, median, p25, p75, usable | `rents.medians()` |
 | | `homes_suburb_buy_vs_rent` | suburb: listings shown, median price, local rent | |
 | | `homes_run_health` | run vs its 7-run baseline; days since last saved run | PHASE3 §4.2 |
+| | `homes_warehouse_status` | the latest event per table load and per assertion | §3.2 |
 | `homes_assertions` | `assert_homes_runs` | saved runs balanced | PHASE3 §4.1a |
 | | `assert_homes_data` | timestamps parse, suburb key present, parity | |
 | | `assert_homes_fresh` | a saved run in the last 2 days | PHASE3 §4.3 |
+| | `warehouse_events` (table) | one table load or one assertion, per loader run | `schemas/warehouse_events.bq.json` |
+
+**Why views.** The data is small (under 1 MB) and changes once a night, so a view costs nothing to recompute and is
+never stale: there is no build step to forget or to fail between the load and the marts. Every assertion returns `id`
+and `problem` (the reason in words), so a failure explains itself. If the data or the readers grow, a Dataform release
+can switch the core tables back to `type: "table"` without changing any reader.
 
 **One set of rules.** The SQL's thresholds and patterns live in `warehouse/includes/homes.js`, and
 `tests/test_warehouse_rules.py` fails if they differ from `logic/*.py`. The test also checks that the SQL's suburb-key
@@ -40,10 +48,14 @@ pattern gives the same key as `parse_location()` for every real listing URL.
 It signs in as whoever `bq` is signed in as (`gcloud auth login` on the PC; an attached service account in a cloud
 job), so no key file exists anywhere.
 
-Once, before the first load (the loader refuses to create datasets):
+Once, before the first load (the loader refuses to create datasets or the events table):
 
 ```bash
 bq --project_id="$HOMES_GCP_PROJECT" mk --dataset --location=africa-south1 --label=brand:homes --label=data_class:public homes_raw
+```
+
+```bash
+bq --project_id="$HOMES_GCP_PROJECT" --location=africa-south1 mk --table --time_partitioning_field=event_at --clustering_fields=kind,object --label=brand:homes homes_assertions.warehouse_events schemas/warehouse_events.bq.json
 ```
 
 By hand:
@@ -65,6 +77,31 @@ stays as it was; the other tables still load. Transient BigQuery errors are retr
 or permission error is not. Re-running is safe: each load is the whole file (idempotent, PHASE3 §2). No expiry on
 `homes_*`: public adverts with no personal data, and the value is in the history.
 
+### 3.2 Checks and events after every load
+
+After the loads, the loader runs every assertion in `warehouse/definitions/assertions/` in one query (one per
+assertion if that fails, so a broken view is named) and appends one row per table load and one per assertion to
+`homes_assertions.warehouse_events`, all sharing one `load_id`:
+
+| Column | Load row | Assertion row |
+|---|---|---|
+| `status` | `ok`, `failed`, `skipped` | `pass`, `fail`, `error` |
+| `code` | the loader's problem code (`schema_drift`, `shrink`, `reconcile_mismatch`, ...) | `check_failed`, `check_error` |
+| `description` | what the load guarantees | the assertion's description from its `.sqlx` |
+| `reason` | the loader's message | each `problem` with its count, most frequent first |
+| `details` | rows, distinct ids, sums | up to 5 failing ids per problem |
+| `started_at`, `event_at` | UTC | UTC |
+
+Exit codes: `0` loaded and every check passed; `1` a table failed to load; `3` every table loaded but a check failed or
+could not run. The nightly log then ends `warehouse loaded, checks failed`. Start from the latest status:
+
+```sql
+SELECT event_at_sast, kind, object, status, code, reason FROM homes_marts.homes_warehouse_status ORDER BY kind, object
+```
+
+The events are written with a load job from a temporary file, so no SQL is built from values. A missing events table
+or a failed write is reported (`events.events_missing`, `events.write_failed`) and never fails the load.
+
 ### 3.1 When the nightly does not land
 
 `scripts/nightly_doctor.py` runs before each nightly (and by hand, without `--repair`, to diagnose only). It names the
@@ -81,8 +118,9 @@ cause and repairs only what is mechanical and safe:
 
 ## 4. Build
 
-Dataform repository connected to this GitHub repository with `warehouse/` as its root directory, release from `main`,
-tag `homes`, daily after the nightly load. Until then, compile locally:
+The objects are created from the compiled Dataform SQL (`CREATE OR REPLACE VIEW`). They only change when a definition
+changes, not on each load. A Dataform repository connected to this GitHub repository (root `warehouse/`, release from
+`main`) is the Phase 3b way to apply definition changes. Until then, compile locally and apply the changed views:
 
 ```bash
 cd warehouse && npx @dataform/cli@3.3.0 compile .
@@ -116,8 +154,9 @@ does not catch. `homes_run_health` now wraps each value in a STRUCT and drops NU
 
 ## 6. Not yet
 
-- **Scheduled build:** the loader exists (§3) but is off until `HOMES_GCP_PROJECT` is set on the PC; the Dataform release
-  and workflow configuration in GCP are not created yet.
+- **Dataform release in GCP:** definition changes are still applied by hand from the compiled SQL (§4). Data changes
+  need nothing: the views follow every load.
+- **Alerting:** a failed check is recorded and shown in the nightly log, but nothing notifies a person yet (PHASE3 §4.3).
 
 - **Events** (budget entered, listing shortlisted, portal link opened): need consent in the app first (PHASE3 §5.6).
 - **Personal data:** none collected. If buyer events arrive, a buyer is a pseudonymous key, never an income or a name.

@@ -222,3 +222,10 @@ def test_scheduler_skips_the_load_without_a_project_and_flags_a_failed_one(monke
     assert code == 0 and "warehouse load" not in names
     code, names = _scheduler_steps(monkeypatch, {"HOMES_GCP_PROJECT": "p"}, results={"warehouse load": 1}, tmp=str(tmp_path))
     assert code == 1 and names[-1] == "warehouse load"
+
+
+def test_scheduler_reports_loaded_but_checks_failed(monkeypatch, tmp_path):
+    code, names = _scheduler_steps(monkeypatch, {"HOMES_GCP_PROJECT": "p"}, results={"warehouse load": 3},
+                                   tmp=str(tmp_path))
+    log = open(next((tmp_path / "logs").iterdir()), encoding="utf-8").read()
+    assert code == 1 and "warehouse loaded, checks failed" in log

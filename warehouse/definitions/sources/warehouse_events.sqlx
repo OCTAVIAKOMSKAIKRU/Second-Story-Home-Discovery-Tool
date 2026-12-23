@@ -1,0 +1,6 @@
+config {
+  type: "declaration",
+  schema: "homes_assertions",
+  name: "warehouse_events",
+  description: "Append-only: one row per table load and per assertion, written by scripts/load_warehouse.py after every load (schema: schemas/warehouse_events.bq.json). Created once (docs/WAREHOUSE.md §3), never by Dataform."
+}
