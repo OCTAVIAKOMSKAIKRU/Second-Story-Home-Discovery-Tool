@@ -18,7 +18,9 @@ Exit code 0 when saved, 1 when rejected.
 """
 import logging
 import os
+import re
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -45,12 +47,63 @@ def rent_urls(areas_path=S.AREAS_FILE):
     return [u.split("?")[0].replace(f"{S.SITE}/for-sale/", f"{S.SITE}/to-rent/", 1) for u in S.load_areas(areas_path)]
 
 
+KEPT = "kept"
+# Why a scraped tile gave no rent row, checked in this order; a tile gets the first that applies. Only no_price can be
+# the parser losing tiles. The others are adverts skipped on purpose (see the module docstring) and duplicates.
+REASONS = {
+    "no_price": "no price read (POA, or a price the parser cannot read)",
+    "not_rental": "links to a development or other page, not one rental",
+    "not_home": "commercial, industrial, land, a room or another non-home title",
+    "rent_out_of_range": f"rent outside R{R.MIN_RENT:,}-R{R.MAX_RENT:,} (a mis-read or a development range)",
+    "no_location": "no suburb in the advert's address",
+    "duplicate": "the same advert shown twice",
+}
+
+
+def reasons(df):
+    """One label per scraped tile: KEPT, or the first REASONS key that stops it becoming a rent row."""
+    if df.empty:
+        return pd.Series(dtype=object)
+    out = pd.Series(KEPT, index=df.index, dtype=object)
+    rules = [
+        ("no_price", ~(df["Price"] > 0)),
+        ("not_rental", ~df["URL"].str.startswith(f"{S.SITE}/to-rent/")),
+        ("not_home", ~df["Title"].map(R.is_home)),
+        ("rent_out_of_range", ~df["Price"].between(R.MIN_RENT, R.MAX_RENT)),
+        ("no_location", df["URL"].map(lambda u: not (parse_location(u) or {}).get("suburb_key"))),
+    ]
+    for name, failed in rules:
+        out[(out == KEPT) & failed] = name
+    repeat = df.loc[out == KEPT, "URL"].map(listing_key).duplicated()
+    out[repeat[repeat].index] = "duplicate"
+    return out
+
+
+def breakdown(why, tiles_seen):
+    """Counts per outcome, with tiles the parser returned nothing for as 'unparsed', e.g.
+    {'tiles': 70, 'kept': 38, 'not_home': 25, 'no_price': 4, 'unparsed': 0, ...}; zero counts left out."""
+    counts = {"tiles": int(tiles_seen), KEPT: int((why == KEPT).sum())}
+    counts.update({k: int((why == k).sum()) for k in REASONS if (why == k).any()})
+    unparsed = int(tiles_seen) - len(why)
+    if unparsed:
+        counts["unparsed"] = unparsed
+    return counts
+
+
+def describe(counts):
+    """'70 tiles: 38 kept; skipped on purpose: 25 not_home; not read: 4 no_price, 1 unparsed'."""
+    skipped = [f"{counts[k]} {k}" for k in ("not_rental", "not_home", "rent_out_of_range", "no_location", "duplicate")
+               if counts.get(k)]
+    lost = [f"{counts[k]} {k}" for k in ("no_price", "unparsed") if counts.get(k)]
+    return (f"{counts['tiles']} tiles: {counts[KEPT]} kept; skipped on purpose: {', '.join(skipped) or 'none'}; "
+            f"not read: {', '.join(lost) or 'none'}")
+
+
 def to_rows(df, seen_at):
-    """Scraped tiles -> rent_listings rows; drops tiles that are not one home at one rent."""
+    """Scraped tiles -> rent_listings rows; drops tiles that are not one home at one rent (see reasons)."""
     if df.empty:
         return pd.DataFrame(columns=R.COLUMNS)
-    df = df[df["URL"].str.startswith(f"{S.SITE}/to-rent/") & df["Price"].between(R.MIN_RENT, R.MAX_RENT)
-            & df["Title"].map(R.is_home)].copy()
+    df = df[reasons(df) == KEPT].copy()
     loc = [parse_location(u) or {} for u in df["URL"]]
     out = pd.DataFrame({
         "listing_id": df["URL"].map(listing_key).values,
@@ -91,16 +144,28 @@ def main(fetcher=None, env=None, ledger_path=None, areas_path=None, rent_file=R.
         raw = Property24Scraper(base_url=S.SITE, fetcher=fetcher, page_urls=urls).scrape(pages, ledger=run)
         seen_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         rows = to_rows(raw, seen_at)
-        # Skipped tiles (developments, commercial, rooms, out-of-range rents) count as not parsed: they gave no usable row.
-        run.rows_parsed, run.rows_parse_failed = len(rows), run.tiles_seen - len(rows)
-        run.rows_unique, run.rows_duplicate = len(rows), 0
+        why = reasons(raw)
+        counts = breakdown(why, run.tiles_seen)
+        log.info("rents tiles: %s", describe(counts))
+        # Titles are property types ("Commercial Property"), never names: logged so a home type the filter misses shows.
+        not_home = Counter(re.sub(r"^\d+(\.\d+)? Bedroom ", "", t) for t in raw.loc[why == "not_home", "Title"]) \
+            if not raw.empty else Counter()
+        if not_home:
+            log.info("rents skipped as not a home, by title: %s", ", ".join(f"{t} ({n})" for t, n in not_home.most_common(8)))
+        # Skipped tiles (developments, commercial, rooms, out-of-range rents) count as not parsed: they gave no usable
+        # row. A repeat of an advert already kept counts as a duplicate, so parsed = unique + duplicate still balances.
+        run.rows_duplicate = counts.get("duplicate", 0)
+        run.rows_unique = len(rows)
+        run.rows_parsed = run.rows_unique + run.rows_duplicate
+        run.rows_parse_failed = run.tiles_seen - run.rows_parsed
         problems = [f"ledger: {p}" for p in run.imbalances()]
         if run.count("ok") == 0:
             problems.append("no rental page was fetched")
         else:
             priced = int((raw["Price"] > 0).sum()) if "Price" in raw else 0
             if run.tiles_seen and priced / run.tiles_seen < MIN_PRICED_SHARE:
-                problems.append(f"only {priced} of {run.tiles_seen} tiles carry a price: the page layout may have changed")
+                problems.append(f"only {priced} of {run.tiles_seen} tiles carry a price: the page layout may have changed "
+                                f"({describe(counts)})")
         run.gate_problems = problems
         if problems:
             for p in problems:
