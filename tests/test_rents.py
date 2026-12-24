@@ -160,3 +160,38 @@ def test_a_mostly_commercial_page_is_saved_not_rejected(tmp_path, areas):
     assert code == 0 and runs[-1]["outcome"] == "saved" and runs[-1]["balanced"]
     assert (runs[-1]["tiles_seen"], runs[-1]["rows_parsed"], runs[-1]["rows_parse_failed"]) == (7, 2, 5)
     assert len(pd.read_csv(rent_file)) == 2
+
+
+def test_every_tile_gets_one_reason_and_only_unread_tiles_count_as_lost(tmp_path, areas, caplog):
+    # 24 Dec 2026: runs kept 38-71% of tiles with no way to tell skipped adverts from a parser losing them.
+    tile = ('<div class="js_resultTile"><a href="{href}">x</a><span class="p24_title">{title}</span>'
+            '<span class="p24_price" content="{p}">R</span></div>')
+    base = "/to-rent/fleurhof/roodepoort/gauteng/1645/"
+    page = rent_tiles([1, 2], dev=True).replace("</html>", "".join([
+        tile.format(href=base + "1", title="2 Bedroom Apartment", p=5500),             # the same advert again
+        tile.format(href=base + "60", title="Room", p=3000),                           # a room, not a home
+        tile.format(href=base + "61", title="3 Bedroom House", p=650),                 # rent too low to be a home
+        '<div class="js_resultTile"><a href="' + base + '62">x</a><span class="p24_title">2 Bedroom Apartment</span>'
+        '<span class="p24_price">POA</span></div>',                                    # no price
+        '<div class="js_resultTile"><span class="p24_title">no link</span></div>',     # parser returns nothing
+    ]) + "</html>")
+    with caplog.at_level("INFO", logger="scrape"):
+        code, rent_file, runs, _ = run(tmp_path, areas, Resp(200, page))
+    assert code == 0 and len(pd.read_csv(rent_file)) == 2
+    rec = runs[-1]
+    assert rec["balanced"] and (rec["tiles_seen"], rec["rows_parsed"], rec["rows_unique"], rec["rows_duplicate"],
+                                rec["rows_parse_failed"]) == (9, 3, 2, 1, 6)
+    line = next(r.getMessage() for r in caplog.records if r.getMessage().startswith("rents tiles:"))
+    assert line == ("rents tiles: 9 tiles: 2 kept; skipped on purpose: 1 not_rental, 2 not_home, 1 rent_out_of_range, "
+                    "1 duplicate; not read: 1 no_price, 1 unparsed")
+    assert any("Commercial Property (1)" in r.getMessage() and "Room (1)" in r.getMessage() for r in caplog.records)
+
+
+def test_reasons_follow_the_rule_order():
+    df = pd.DataFrame({"URL": [f"{SITE}/to-rent/a/b/gauteng/1/1", f"{SITE}/new-developments-to-rent/x/1",
+                               f"{SITE}/to-rent/nowhere/1", f"{SITE}/to-rent/a/b/gauteng/1/1"],
+                       "Title": ["2 Bedroom Apartment", "Development", "2 Bedroom Flat", "2 Bedroom Apartment"],
+                       "Price": [5000, 0, 5000, 5000]})
+    assert C.reasons(df).tolist() == ["kept", "no_price", "no_location", "duplicate"]
+    assert C.breakdown(C.reasons(df), 5) == {"tiles": 5, "kept": 1, "no_price": 1, "no_location": 1, "duplicate": 1,
+                                             "unparsed": 1}
