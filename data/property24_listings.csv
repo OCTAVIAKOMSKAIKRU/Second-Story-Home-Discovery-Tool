@@ -1,126 +1,146 @@
 Title,Price,Suburb,City,Bedrooms,Bathrooms,Parking,Power_Resilient,No_Transfer_Duty,URL,Listing_Status,Price_Reduced,Scraped_At
-3 Bedroom Townhouse,480000,Bloubosrand,Randburg,3.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117897137,under_offer,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,560000,Bloubosrand,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117905119,available,No,2026-12-25T21:28:20Z
-3 Bedroom Townhouse,390000,Bloubosrand,Randburg,3.0,1.0,2.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117926754,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,530000,Bloubosrand,Randburg,2.0,2.0,2.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117900031,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,700000,Bloubosrand,Randburg,2.0,2.0,0.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117818021,available,No,2026-12-25T21:28:20Z
-House,480000,Bloubosrand,Randburg,0.0,0.0,0.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117842509,available,No,2026-12-25T21:28:20Z
-3 Bedroom House,350000,Bloubosrand,Randburg,3.0,1.0,2.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117876237,available,No,2026-12-25T21:28:20Z
-3 Bedroom Townhouse,400000,Bloubosrand,Randburg,3.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117599965,under_offer,No,2026-12-25T21:28:20Z
-2 Bedroom Townhouse,400000,Bloubosrand,Randburg,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117599486,under_offer,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,570000,Bloubosrand,Randburg,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117663608,under_offer,No,2026-12-25T21:28:20Z
-2 Bedroom Townhouse,660000,Bloubosrand,Randburg,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117680141,available,Yes,2026-12-25T21:28:20Z
-2 Bedroom Apartment,599000,Bloubosrand,Randburg,2.0,1.0,0.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117649851,available,No,2026-12-25T21:28:20Z
-3 Bedroom House,450000,Bloubosrand,Randburg,3.0,1.0,0.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117248415,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,500000,Bloubosrand,Randburg,2.0,1.0,0.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117096752,available,No,2026-12-25T21:28:20Z
-3 Bedroom Apartment,315000,Bloubosrand,Randburg,3.0,1.0,0.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117288365,under_offer,No,2026-12-25T21:28:20Z
-3 Bedroom Apartment,355000,Bloubosrand,Randburg,3.0,1.0,0.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117234780,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,365000,Bloubosrand,Randburg,2.0,1.0,0.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117013196,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,300000,Bloubosrand,Randburg,2.0,1.0,0.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/110939379,available,No,2026-12-25T21:28:20Z
-1 Bedroom Apartment,595000,Bloubosrand,Randburg,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117235385,available,No,2026-12-25T21:28:20Z
-3 Bedroom Apartment,315000,Bloubosrand,Randburg,3.0,1.0,0.0,No,No,https://www.property24.com/for-sale/bloubosrand/randburg/gauteng/4415/117935510,under_offer,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,599000,Boskruin,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/boskruin/randburg/gauteng/4417/117812026,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,610000,Boskruin,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/boskruin/randburg/gauteng/4417/117517168,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,700000,Boskruin,Randburg,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/boskruin/randburg/gauteng/4417/117728780,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,700000,Boskruin,Randburg,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/boskruin/randburg/gauteng/4417/117663869,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,639000,Boskruin,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/boskruin/randburg/gauteng/4417/117245420,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,645000,Boskruin,Randburg,2.0,1.0,6.0,No,No,https://www.property24.com/for-sale/boskruin/randburg/gauteng/4417/117013712,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,600000,Boskruin,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/boskruin/randburg/gauteng/4417/116979560,available,Yes,2026-12-25T21:28:20Z
-3 Bedroom Townhouse,690000,Breaunanda,Krugersdorp,3.0,2.0,1.0,No,No,https://www.property24.com/for-sale/breaunanda/krugersdorp/gauteng/1000/117669660,available,No,2026-12-25T21:28:20Z
-3 Bedroom Townhouse,695000,Breaunanda,Krugersdorp,3.0,2.0,1.0,No,No,https://www.property24.com/for-sale/breaunanda/krugersdorp/gauteng/1000/117536264,available,No,2026-12-25T21:28:20Z
-3 Bedroom Townhouse,695000,Breaunanda,Krugersdorp,3.0,2.0,1.0,No,No,https://www.property24.com/for-sale/breaunanda/krugersdorp/gauteng/1000/117927431,available,No,2026-12-25T21:28:20Z
-2 Bedroom Townhouse,672000,Windsor West,Randburg,2.0,1.5,3.0,No,No,https://www.property24.com/for-sale/windsor-west/randburg/gauteng/4525/117846748,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,690000,Windsor East,Randburg,2.0,1.5,1.0,No,No,https://www.property24.com/for-sale/windsor-east/randburg/gauteng/4522/117924233,available,No,2026-12-25T21:28:20Z
-1 Bedroom Apartment,390000,Windsor West,Randburg,1.0,1.0,0.0,No,No,https://www.property24.com/for-sale/windsor-west/randburg/gauteng/4525/117799595,available,No,2026-12-25T21:28:20Z
-1 Bedroom Apartment,450000,Florida Park,Roodepoort,1.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/florida-park/roodepoort/gauteng/1579/117925827,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,650000,Florida Park,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/florida-park/roodepoort/gauteng/1579/117666524,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,650000,Florida Park,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/florida-park/roodepoort/gauteng/1579/117802844,available,No,2026-12-25T21:28:20Z
-1 Bedroom Apartment,450000,Florida Park,Roodepoort,1.0,1.0,0.0,No,No,https://www.property24.com/for-sale/florida-park/roodepoort/gauteng/1579/117920595,available,No,2026-12-25T21:28:20Z
-1 Bedroom Apartment,545000,Florida Park,Roodepoort,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/florida-park/roodepoort/gauteng/1579/117495275,available,Yes,2026-12-25T21:28:20Z
-2 Bedroom Apartment,690000,Florida Park,Roodepoort,2.0,0.0,3.0,No,No,https://www.property24.com/for-sale/florida-park/roodepoort/gauteng/1579/117769577,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,699000,Florida Park,Roodepoort,2.0,1.5,2.0,No,Yes,https://www.property24.com/for-sale/florida-park/roodepoort/gauteng/1579/117238630,available,Yes,2026-12-25T21:28:20Z
-2 Bedroom Apartment,455000,Florida Park,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/florida-park/roodepoort/gauteng/1579/117594123,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,650000,Florida Park,Roodepoort,2.0,1.0,0.0,No,No,https://www.property24.com/for-sale/florida-park/roodepoort/gauteng/1579/117503995,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,699999,Florida Park,Roodepoort,2.0,2.0,2.0,No,No,https://www.property24.com/for-sale/florida-park/roodepoort/gauteng/1579/116635295,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,650000,Florida Park,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/florida-park/roodepoort/gauteng/1579/117923822,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,349000,Hamberg,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/117931922,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,300000,Hamberg,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/117741258,available,No,2026-12-25T21:28:20Z
-3 Bedroom Townhouse,600000,Hamberg,Roodepoort,3.0,1.0,2.0,No,No,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/117622505,available,Yes,2026-12-25T21:28:20Z
-2 Bedroom Apartment,450000,Hamberg,Roodepoort,2.0,1.0,3.0,No,No,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/117910266,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,300000,Hamberg,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/117760459,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,370000,Hamberg,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/117609198,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,300000,Hamberg,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/117786736,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,349000,Hamberg,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/117602453,available,Yes,2026-12-25T21:28:20Z
-3 Bedroom House,620000,Hamberg,Roodepoort,3.0,1.0,2.0,No,No,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/117595566,available,No,2026-12-25T21:28:20Z
-2 Bedroom Townhouse,690000,Hamberg,Roodepoort,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/117460093,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,350000,Hamberg,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/117032132,available,Yes,2026-12-25T21:28:20Z
-1 Bedroom Apartment,400000,Hamberg,Roodepoort,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/116045173,available,Yes,2026-12-25T21:28:20Z
-2 Bedroom Apartment,385000,Hamberg,Roodepoort,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/117827801,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,349999,Hamberg,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/117747834,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,385000,Hamberg,Roodepoort,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/116890501,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,385000,Hamberg,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/hamberg/roodepoort/gauteng/693/115513966,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment in Helderkruin,590000,Helderkruin,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117671730?plId=2753986&plt=3&plsIds=2760735,available,Yes,2026-12-25T21:28:20Z
-2 Bedroom Apartment,700000,Helderkruin,Roodepoort,2.0,2.0,2.0,No,Yes,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117852053?plId=2745584&plt=4&plsIds=2750974,available,Yes,2026-12-25T21:28:20Z
-2 Bedroom Townhouse,695000,Helderkruin,Roodepoort,2.0,1.0,0.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117899859,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,540000,Helderkruin,Roodepoort,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117796153,available,Yes,2026-12-25T21:28:20Z
-2 Bedroom Apartment,540000,Helderkruin,Roodepoort,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117819817,available,Yes,2026-12-25T21:28:20Z
-2 Bedroom Apartment,550000,Helderkruin,Roodepoort,2.0,0.0,1.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117909646,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,699000,Helderkruin,Roodepoort,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117603287,available,Yes,2026-12-25T21:28:20Z
-2 Bedroom House,550000,Helderkruin,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117909611,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,600000,Helderkruin,Roodepoort,2.0,2.0,3.0,No,Yes,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117590018,under_offer,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,565000,Helderkruin,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117900485,available,No,2026-12-25T21:28:20Z
-2 Bedroom Townhouse,669000,Helderkruin,Roodepoort,2.0,1.0,3.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117628467,available,No,2026-12-25T21:28:20Z
-2 Bedroom Townhouse,669000,Helderkruin,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117613021,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,569999,Helderkruin,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/116665117,available,No,2026-12-25T21:28:20Z
-Studio Apartment,380000,Helderkruin,Roodepoort,0.0,1.0,1.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117583604,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,545000,Helderkruin,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117609783,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,580000,Helderkruin,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117438225,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,580000,Helderkruin,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117410897,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,650000,Helderkruin,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/116195912,available,Yes,2026-12-25T21:28:20Z
-2 Bedroom Apartment,550000,Helderkruin,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117651209,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,599000,Helderkruin,Roodepoort,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/116478390,under_offer,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,575000,Helderkruin,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/helderkruin/roodepoort/gauteng/695/117366538,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,550000,Honeydew,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117879470,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,643000,Honeydew,Roodepoort,2.0,2.0,1.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117923502,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,539000,Honeydew,Roodepoort,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117273769?plId=2756004&plt=4&plsIds=2762932,available,Yes,2026-12-25T21:28:20Z
-2 Bedroom Apartment,550000,Honeydew,Roodepoort,2.0,2.0,2.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117923548,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,550000,Honeydew,Roodepoort,2.0,2.0,0.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117828661,available,No,2026-12-25T21:28:20Z
-1 Bedroom Apartment,370000,Honeydew,Roodepoort,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117848695,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,620000,Honeydew,Roodepoort,2.0,2.0,1.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117658978,available,No,2026-12-25T21:28:20Z
-2 Bedroom Townhouse,675000,Honeydew,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117648358,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,499000,Honeydew,Roodepoort,2.0,2.0,1.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117723119,available,No,2026-12-25T21:28:20Z
-2 Bedroom Townhouse,495000,Honeydew,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117810595,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,600000,Honeydew,Roodepoort,2.0,2.0,1.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117800158,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,649000,Honeydew,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/112292887,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,570000,Honeydew,Roodepoort,2.0,1.0,0.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117446028,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,530000,Honeydew,Roodepoort,2.0,2.0,1.0,No,Yes,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117225993,available,Yes,2026-12-25T21:28:20Z
-2 Bedroom Apartment,550000,Honeydew,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117723808,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,600000,Honeydew,Roodepoort,2.0,2.0,1.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117876554,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,499000,Honeydew,Roodepoort,2.0,2.0,1.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/115669312,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,680000,Honeydew,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/111606616,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,700000,Honeydew,Roodepoort,2.0,2.0,1.0,No,Yes,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/112446707,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,695000,Honeydew,Roodepoort,2.0,2.0,2.0,No,Yes,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117583458,available,No,2026-12-25T21:28:20Z
-2 Bedroom Townhouse,635000,Honeydew,Roodepoort,2.0,1.0,3.0,No,No,https://www.property24.com/for-sale/honeydew/roodepoort/gauteng/716/117278201,under_offer,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment in Hoogland,550000,Hoogland,Randburg,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/hoogland/randburg/gauteng/12166/117901664?plId=2754452&plt=2&plsIds=2761256,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,530000,Hoogland,Randburg,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/hoogland/randburg/gauteng/12166/117813518,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,589000,Hoogland,Randburg,2.0,1.0,55.0,No,No,https://www.property24.com/for-sale/hoogland/randburg/gauteng/12166/116880129,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,530000,Hoogland,Randburg,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/hoogland/randburg/gauteng/12166/117076345,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,575000,Horizon View,Roodepoort,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117905975,available,No,2026-12-25T21:28:20Z
-3 Bedroom Apartment,690000,Horizon View,Roodepoort,3.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117885138,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,545000,Horizon View,Roodepoort,2.0,1.5,1.0,No,Yes,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117884108,available,No,2026-12-25T21:28:20Z
-1 Bedroom Apartment,340000,Horizon View,Roodepoort,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117935604,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,499999,Horizon View,Roodepoort,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117805623,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,580000,Horizon View,Roodepoort,2.0,2.0,2.0,No,No,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117842776,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,550000,Horizon View,Roodepoort,2.0,2.0,1.0,No,No,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117892512,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,590000,Horizon View,Roodepoort,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117766036,available,No,2026-12-25T21:28:20Z
-1 Bedroom Apartment,360000,Horizon View,Roodepoort,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117935617,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,540000,Horizon View,Roodepoort,2.0,1.0,0.0,No,No,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117913069,available,No,2026-12-25T21:28:20Z
-1 Bedroom Apartment,490000,Horizon View,Roodepoort,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117799100,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,640000,Horizon View,Roodepoort,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117728986,available,No,2026-12-25T21:28:20Z
-1 Bedroom Apartment,345000,Horizon View,Roodepoort,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117722454,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,545000,Horizon View,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117698708,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,590000,Horizon View,Roodepoort,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117676435,available,No,2026-12-25T21:28:20Z
-3 Bedroom Apartment,630000,Horizon View,Roodepoort,3.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117756496,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,579995,Horizon View,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117908161,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,550000,Horizon View,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117837680,available,No,2026-12-25T21:28:20Z
-2 Bedroom Apartment,499999,Horizon View,Roodepoort,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/horizon-view/roodepoort/gauteng/721/117742644,available,Yes,2026-12-25T21:28:20Z
+2 Bedroom Townhouse,620000,Kosmosdal,Centurion,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117919211,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,650000,Kosmosdal,Centurion,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117825478,available,No,2026-12-26T19:56:50Z
+2 Bedroom House,590000,Kosmosdal,Centurion,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117818111,available,Yes,2026-12-26T19:56:50Z
+Studio Apartment,475000,Kosmosdal,Centurion,0.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117850656,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,500000,Kosmosdal,Centurion,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117577827,under_offer,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,680000,Kosmosdal,Centurion,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117507635,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,650000,Kosmosdal,Centurion,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117927431,available,No,2026-12-26T19:56:50Z
+2 Bedroom Townhouse,695000,Kosmosdal,Centurion,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117711228,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,590000,Kosmosdal,Centurion,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/116438811,available,No,2026-12-26T19:56:50Z
+Studio Apartment,470000,Kosmosdal,Centurion,0.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117771110,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,600000,Kosmosdal,Centurion,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117850987,available,No,2026-12-26T19:56:50Z
+Studio Apartment,490000,Kosmosdal,Centurion,0.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117850669,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,669000,Kosmosdal,Centurion,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117454841,available,No,2026-12-26T19:56:50Z
+Studio Apartment,475000,Kosmosdal,Centurion,0.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117771100,available,No,2026-12-26T19:56:50Z
+Studio Apartment,490000,Kosmosdal,Centurion,0.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117841552,available,No,2026-12-26T19:56:50Z
+Studio Apartment,470000,Kosmosdal,Centurion,0.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117841545,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,699900,Kosmosdal,Centurion,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117765541,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,680000,Kosmosdal,Centurion,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117618354,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,655000,Kosmosdal,Centurion,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/117303288,under_offer,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,650000,Kosmosdal,Centurion,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/kosmosdal/centurion/gauteng/10811/109933934,available,No,2026-12-26T19:56:50Z
+Summer Place (Fields) Development in Kosmosdal,465000,Kosmosdal,Centurion,0.0,0.0,0.0,No,No,https://www.property24.com/new-developments-for-sale/kosmosdal/centurion/gauteng/summer-place-(fields)/10811/5311,available,No,2026-12-26T19:56:50Z
+3 Bedroom Townhouse,630000,Krugersdorp North,Krugersdorp,3.0,1.5,2.0,No,No,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/117886351,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,545000,Krugersdorp North,Krugersdorp,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/117879923,under_offer,No,2026-12-26T19:56:50Z
+3 Bedroom Townhouse,679000,Krugersdorp North,Krugersdorp,3.0,1.5,2.0,No,No,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/117875570,available,Yes,2026-12-26T19:56:50Z
+2 Bedroom Apartment,680000,Krugersdorp North,Krugersdorp,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/117815973,available,No,2026-12-26T19:56:50Z
+3 Bedroom Townhouse,640000,Krugersdorp North,Krugersdorp,3.0,2.0,1.0,No,No,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/117724952,available,No,2026-12-26T19:56:50Z
+Vacant Land,360000,Krugersdorp North,Krugersdorp,0.0,0.0,0.0,No,Yes,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/117908479,available,No,2026-12-26T19:56:50Z
+3 Bedroom Townhouse,670000,Krugersdorp North,Krugersdorp,3.0,1.5,2.0,No,No,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/117742704,available,No,2026-12-26T19:56:50Z
+3 Bedroom Townhouse,679000,Krugersdorp North,Krugersdorp,3.0,1.5,2.0,No,No,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/117418510,available,Yes,2026-12-26T19:56:50Z
+3 Bedroom Apartment,550000,Krugersdorp North,Krugersdorp,3.0,2.0,1.0,No,Yes,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/116618869?plId=2731338&plt=4&plsIds=2734949,available,No,2026-12-26T19:56:50Z
+3 Bedroom Apartment,680000,Krugersdorp North,Krugersdorp,3.0,1.5,2.0,No,No,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/117464034,available,No,2026-12-26T19:56:50Z
+2 Bedroom Townhouse,660000,Krugersdorp North,Krugersdorp,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/117569886,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,595000,Krugersdorp North,Krugersdorp,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/117056176,under_offer,No,2026-12-26T19:56:50Z
+3 Bedroom Apartment,679000,Krugersdorp North,Krugersdorp,3.0,2.0,2.0,No,Yes,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/116960181,available,Yes,2026-12-26T19:56:50Z
+2 Bedroom Apartment,544950,Krugersdorp North,Krugersdorp,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/krugersdorp-north/krugersdorp/gauteng/913/116584013,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,620000,Laser Park,Roodepoort,2.0,2.0,1.0,No,Yes,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/117904754,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,590000,Laser Park,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/117923160,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,430000,Laser Park,Roodepoort,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/116436610,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,519000,Laser Park,Roodepoort,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/117657803,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,519000,Laser Park,Roodepoort,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/117652809,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,580000,Laser Park,Roodepoort,2.0,1.0,0.0,No,No,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/117732490,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,545000,Laser Park,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/117622295,available,Yes,2026-12-26T19:56:50Z
+2 Bedroom Apartment,580000,Laser Park,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/117562644,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,580000,Laser Park,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/117656057,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,519000,Laser Park,Roodepoort,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/117667372,under_offer,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,600000,Laser Park,Roodepoort,2.0,2.0,2.0,No,No,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/117489971,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,510000,Laser Park,Roodepoort,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/117305998,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,585000,Laser Park,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/117438470,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,500000,Laser Park,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/117721267,under_offer,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,550000,Laser Park,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/116754573,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,500000,Laser Park,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/laser-park/roodepoort/gauteng/12860/116942659,under_offer,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,685000,Linden,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/linden/randburg/gauteng/5779/117664575,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,690000,Linden,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/linden/randburg/gauteng/5779/117671650,under_offer,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,650000,Linden,Randburg,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/linden/randburg/gauteng/5779/117900223,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,700000,Linden,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/linden/randburg/gauteng/5779/117723723,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,650000,Linden,Randburg,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/linden/randburg/gauteng/5779/117540857,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,700000,Linden,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/linden/randburg/gauteng/5779/117753464,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,690000,Linden,Randburg,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/linden/randburg/gauteng/5779/117425493,under_offer,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,640000,Linden,Randburg,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/linden/randburg/gauteng/5779/117222205,available,No,2026-12-26T19:56:50Z
+2 Bedroom House,450000,Lindhaven,Roodepoort,2.0,1.0,0.0,No,No,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117916272,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,450000,Lindhaven,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117901465,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,550000,Lindhaven,Roodepoort,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117933135,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,390000,Lindhaven,Roodepoort,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117818186,available,No,2026-12-26T19:56:50Z
+2 Bedroom House,450000,Lindhaven,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117792028,available,No,2026-12-26T19:56:50Z
+3 Bedroom Townhouse,450000,Lindhaven,Roodepoort,3.0,1.5,2.0,No,No,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117774276,available,No,2026-12-26T19:56:50Z
+2 Bedroom Townhouse,399000,Lindhaven,Roodepoort,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117774277,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,449000,Lindhaven,Roodepoort,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117719894,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,445000,Lindhaven,Roodepoort,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117840581,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,450000,Lindhaven,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117826595,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,380000,Lindhaven,Roodepoort,2.0,2.0,1.0,No,No,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117897039,under_offer,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,445000,Lindhaven,Roodepoort,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117725063,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,450000,Lindhaven,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117881395,available,No,2026-12-26T19:56:50Z
+3 Bedroom Apartment,500000,Lindhaven,Roodepoort,3.0,1.5,1.0,No,No,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117807554,available,No,2026-12-26T19:56:50Z
+3 Bedroom Apartment,500000,Lindhaven,Roodepoort,3.0,2.0,1.0,No,Yes,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/116773702?plId=2720485&plt=4&plsIds=2723908,available,Yes,2026-12-26T19:56:50Z
+2 Bedroom Apartment,500000,Lindhaven,Roodepoort,2.0,1.0,3.0,No,No,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117729726,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,445000,Lindhaven,Roodepoort,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117727260,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,399999,Lindhaven,Roodepoort,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117762739,available,Yes,2026-12-26T19:56:50Z
+1 Bedroom Apartment,420000,Lindhaven,Roodepoort,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117718600,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,450000,Lindhaven,Roodepoort,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/lindhaven/roodepoort/gauteng/731/117661542,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,650000,Mindalore North,Krugersdorp,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/mindalore-north/krugersdorp/gauteng/933/117779846,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,650000,Mindalore North,Krugersdorp,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/mindalore-north/krugersdorp/gauteng/933/117734648,available,No,2026-12-26T19:56:50Z
+2 Bedroom Townhouse,650000,Mindalore North,Krugersdorp,2.0,1.0,0.0,No,No,https://www.property24.com/for-sale/mindalore-north/krugersdorp/gauteng/933/117703907,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,695000,Noordheuwel,Krugersdorp,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/noordheuwel/krugersdorp/gauteng/940/117844159,available,No,2026-12-26T19:56:50Z
+Vacant Land,695000,Noordheuwel,Krugersdorp,0.0,0.0,0.0,No,No,https://www.property24.com/for-sale/noordheuwel/krugersdorp/gauteng/940/117807636,available,No,2026-12-26T19:56:50Z
+Vacant Land,700000,Noordheuwel,Krugersdorp,0.0,0.0,0.0,No,No,https://www.property24.com/for-sale/noordheuwel/krugersdorp/gauteng/940/117616561,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,650000,Noordheuwel,Krugersdorp,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/noordheuwel/krugersdorp/gauteng/940/117325645,under_offer,No,2026-12-26T19:56:50Z
+2 Bedroom Townhouse,700000,Noordheuwel,Krugersdorp,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/noordheuwel/krugersdorp/gauteng/940/117772228,available,No,2026-12-26T19:56:50Z
+2 Bedroom Townhouse,700000,Noordheuwel,Krugersdorp,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/noordheuwel/krugersdorp/gauteng/940/117168408,available,No,2026-12-26T19:56:50Z
+Sugarbush Nature Estate Development in Noordheuwel,640000,Noordheuwel,Krugersdorp,0.0,0.0,0.0,No,No,https://www.property24.com/new-developments-for-sale/noordheuwel/krugersdorp/gauteng/sugarbush-nature-estate/940/5855,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,560000,North Riding Ah,Randburg,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/117920573,available,No,2026-12-26T19:56:50Z
+Studio Apartment,385000,North Riding Ah,Randburg,0.0,1.0,0.0,No,No,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/117790847,available,No,2026-12-26T19:56:50Z
+Commercial Property,550000,North Riding Ah,Randburg,0.0,0.0,0.0,No,No,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/117753454,available,No,2026-12-26T19:56:50Z
+2 Bedroom Townhouse,680000,North Riding Ah,Randburg,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/117842562,available,No,2026-12-26T19:56:50Z
+2 Bedroom Townhouse,670000,North Riding Ah,Randburg,2.0,1.0,4.0,No,No,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/117848424,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,700000,North Riding Ah,Randburg,2.0,2.0,2.0,No,No,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/116417560,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,695000,North Riding Ah,Randburg,2.0,2.0,2.0,No,No,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/117783854,available,No,2026-12-26T19:56:50Z
+2 Bedroom Townhouse,685000,North Riding Ah,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/117613875,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,700000,North Riding Ah,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/117544325,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,580000,North Riding Ah,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/117362564,available,No,2026-12-26T19:56:50Z
+2 Bedroom House,699000,North Riding Ah,Randburg,2.0,1.0,0.0,No,No,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/117146052,sold,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,695000,North Riding Ah,Randburg,2.0,2.0,2.0,No,No,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/116579013,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,680000,North Riding Ah,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/117198832,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,640000,North Riding Ah,Randburg,2.0,2.0,2.0,No,No,https://www.property24.com/for-sale/north-riding-ah/randburg/gauteng/4456/117429520,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,595000,Randburg Central,Randburg,1.0,1.0,0.0,No,Yes,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117923897,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,495000,Randburg Central,Randburg,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117911287,under_offer,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,499000,Randburg Central,Randburg,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117912794,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,490000,Randburg Central,Randburg,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117895832,available,Yes,2026-12-26T19:56:50Z
+2 Bedroom Apartment,565000,Randburg Central,Randburg,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117918833,available,No,2026-12-26T19:56:50Z
+Studio Apartment,699999,Randburg Central,Randburg,0.0,0.0,0.0,No,No,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117846931,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,435000,Randburg Central,Randburg,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117777045,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,415000,Randburg Central,Randburg,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117896235,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,585000,Randburg Central,Randburg,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117896245,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,450000,Randburg Central,Randburg,1.0,1.0,0.0,No,No,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117936605,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,499995,Randburg Central,Randburg,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117760858,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,595000,Randburg Central,Randburg,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117780828,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,590000,Randburg Central,Randburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/116025073,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,595000,Randburg Central,Randburg,1.0,1.0,0.0,No,Yes,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117692522,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,415000,Randburg Central,Randburg,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117780838,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,585000,Randburg Central,Randburg,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117780850,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,415000,Randburg Central,Randburg,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117780867,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,520000,Randburg Central,Randburg,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117598159,available,Yes,2026-12-26T19:56:50Z
+1 Bedroom Apartment,555000,Randburg Central,Randburg,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/114911223,available,Yes,2026-12-26T19:56:50Z
+2 Bedroom Apartment,425000,Randburg Central,Randburg,2.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/115495312,available,Yes,2026-12-26T19:56:50Z
+1 Bedroom Apartment,450000,Randburg Central,Randburg,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/randburg-central/randburg/gauteng/17773/117743626,available,No,2026-12-26T19:56:50Z
+Garden View Development in Randburg Central,415000,Randburg Central,Randburg,0.0,0.0,0.0,No,No,https://www.property24.com/new-developments-for-sale/randburg-central/randburg/gauteng/garden-view/17773/5312,available,No,2026-12-26T19:56:50Z
+3 Bedroom Apartment,650000,Rembrandt Park,Johannesburg,3.0,1.5,2.0,No,Yes,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117710677,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,575000,Rembrandt Park,Johannesburg,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/116810537?plId=2748887&plt=4&plsIds=2754812,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,630000,Rembrandt Park,Johannesburg,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117722155,available,No,2026-12-26T19:56:50Z
+1 Bedroom Townhouse,520000,Rembrandt Park,Johannesburg,1.0,1.0,2.0,No,No,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117695395,available,No,2026-12-26T19:56:50Z
+2 Bedroom Townhouse,670000,Rembrandt Park,Johannesburg,2.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117556184,available,Yes,2026-12-26T19:56:50Z
+2 Bedroom Townhouse,585000,Rembrandt Park,Johannesburg,2.0,1.0,6.0,No,No,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117723227,available,Yes,2026-12-26T19:56:50Z
+1 Bedroom Apartment,590000,Rembrandt Park,Johannesburg,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117680666,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,610000,Rembrandt Park,Johannesburg,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117701720,available,Yes,2026-12-26T19:56:50Z
+2 Bedroom Apartment,635000,Rembrandt Park,Johannesburg,2.0,1.0,2.0,No,No,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117610849,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,699000,Rembrandt Park,Johannesburg,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117443314,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,699000,Rembrandt Park,Johannesburg,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117925250,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,699000,Rembrandt Park,Johannesburg,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117415061,available,No,2026-12-26T19:56:50Z
+1 Bedroom Townhouse,575000,Rembrandt Park,Johannesburg,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117523947,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,580000,Rembrandt Park,Johannesburg,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117536730,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,600000,Rembrandt Park,Johannesburg,1.0,1.0,2.0,No,Yes,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117734453,available,No,2026-12-26T19:56:50Z
+2 Bedroom Apartment,590000,Rembrandt Park,Johannesburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117515318,available,No,2026-12-26T19:56:50Z
+1 Bedroom Apartment,699000,Rembrandt Park,Johannesburg,1.0,1.0,1.0,No,Yes,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117225637,available,No,2026-12-26T19:56:50Z
+1 Bedroom Townhouse,500000,Rembrandt Park,Johannesburg,1.0,1.0,1.0,No,No,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/113219082,available,No,2026-12-26T19:56:50Z
+2 Bedroom Townhouse,650000,Rembrandt Park,Johannesburg,2.0,1.0,1.0,No,No,https://www.property24.com/for-sale/rembrandt-park/johannesburg/gauteng/5286/117543464,available,No,2026-12-26T19:56:50Z
+Ember Apartments Development in Rembrandt Park,699000,Rembrandt Park,Johannesburg,0.0,0.0,0.0,No,No,https://www.property24.com/new-developments-for-sale/rembrandt-park/johannesburg/gauteng/ember-apartments/5286/5340,available,No,2026-12-26T19:56:50Z
