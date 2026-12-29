@@ -1,6 +1,7 @@
 listing_id,suburb_key,suburb,town,title,bedrooms,rent,first_seen,last_seen
-https://www.property24.com/to-rent/allens-nek/roodepoort/gauteng/839/117233412,allens-nek|roodepoort|gauteng,Allens Nek,Roodepoort,3 Bedroom Townhouse,3.0,12999,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/allens-nek/roodepoort/gauteng/839/117233412,allens-nek|roodepoort|gauteng,Allens Nek,Roodepoort,3 Bedroom Townhouse,3.0,12999,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/allens-nek/roodepoort/gauteng/839/117919459,allens-nek|roodepoort|gauteng,Allens Nek,Roodepoort,2 Bedroom Apartment,2.0,8000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/allens-nek/roodepoort/gauteng/839/117927370,allens-nek|roodepoort|gauteng,Allens Nek,Roodepoort,3 Bedroom House,3.0,12500,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/bedford-gardens/bedfordview/gauteng/11764/116493748,bedford-gardens|bedfordview|gauteng,Bedford Gardens,Bedfordview,2 Bedroom Apartment,2.0,17000,2026-12-21T06:06:19Z,2026-12-21T06:06:19Z
 https://www.property24.com/to-rent/bedford-gardens/bedfordview/gauteng/11764/117837823,bedford-gardens|bedfordview|gauteng,Bedford Gardens,Bedfordview,2 Bedroom Apartment,2.0,25000,2026-12-21T06:06:19Z,2026-12-21T06:06:19Z
 https://www.property24.com/to-rent/bedford-gardens/bedfordview/gauteng/11764/117849021,bedford-gardens|bedfordview|gauteng,Bedford Gardens,Bedfordview,2 Bedroom Apartment,2.0,23000,2026-12-21T06:06:19Z,2026-12-21T06:06:19Z
@@ -45,27 +46,29 @@ https://www.property24.com/to-rent/darrenwood/randburg/gauteng/4405/117676234,da
 https://www.property24.com/to-rent/darrenwood/randburg/gauteng/4405/117845955,darrenwood|randburg|gauteng,Darrenwood,Randburg,1 Bedroom Apartment,1.0,7600,2026-12-22T19:01:31Z,2026-12-22T19:01:31Z
 https://www.property24.com/to-rent/darrenwood/randburg/gauteng/4405/117901372,darrenwood|randburg|gauteng,Darrenwood,Randburg,2 Bedroom Townhouse,2.0,15000,2026-12-22T19:01:31Z,2026-12-22T19:01:31Z
 https://www.property24.com/to-rent/die-hoewes/centurion/gauteng/433/116176065,die-hoewes|centurion|gauteng,Die Hoewes,Centurion,2 Bedroom Apartment in Die Hoewes,2.0,9000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/108856066,discovery|roodepoort|gauteng,Discovery,Roodepoort,1 Bedroom Apartment,1.0,4250,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/108856066,discovery|roodepoort|gauteng,Discovery,Roodepoort,1 Bedroom Apartment,1.0,4250,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/111189363,discovery|roodepoort|gauteng,Discovery,Roodepoort,5 Bedroom House,5.0,13000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/111599758,discovery|roodepoort|gauteng,Discovery,Roodepoort,3 Bedroom House,3.0,11500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/115093171,discovery|roodepoort|gauteng,Discovery,Roodepoort,2 Bedroom House,2.0,2890,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117039153,discovery|roodepoort|gauteng,Discovery,Roodepoort,1 Bedroom Apartment,1.0,5000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/115093171,discovery|roodepoort|gauteng,Discovery,Roodepoort,2 Bedroom House,2.0,2890,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117039153,discovery|roodepoort|gauteng,Discovery,Roodepoort,1 Bedroom Apartment,1.0,5000,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117085366,discovery|roodepoort|gauteng,Discovery,Roodepoort,1 Bedroom Apartment,1.0,4000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117499723,discovery|roodepoort|gauteng,Discovery,Roodepoort,2 Bedroom Apartment,2.0,5600,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117659939,discovery|roodepoort|gauteng,Discovery,Roodepoort,2 Bedroom Apartment,2.0,5600,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117786219,discovery|roodepoort|gauteng,Discovery,Roodepoort,2 Bedroom Apartment,2.0,7000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117801609,discovery|roodepoort|gauteng,Discovery,Roodepoort,1 Bedroom Apartment,1.0,5000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117804481,discovery|roodepoort|gauteng,Discovery,Roodepoort,2 Bedroom Apartment,2.0,7500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117704983,discovery|roodepoort|gauteng,Discovery,Roodepoort,3 Bedroom House,3.0,15500,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117705108,discovery|roodepoort|gauteng,Discovery,Roodepoort,House,,5000,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117786219,discovery|roodepoort|gauteng,Discovery,Roodepoort,2 Bedroom Apartment,2.0,7000,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117801609,discovery|roodepoort|gauteng,Discovery,Roodepoort,1 Bedroom Apartment,1.0,5000,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117804481,discovery|roodepoort|gauteng,Discovery,Roodepoort,2 Bedroom Apartment in Discovery,2.0,7500,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117806863,discovery|roodepoort|gauteng,Discovery,Roodepoort,3 Bedroom House,3.0,13500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117841459,discovery|roodepoort|gauteng,Discovery,Roodepoort,1 Bedroom Apartment,1.0,5250,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117912545,discovery|roodepoort|gauteng,Discovery,Roodepoort,3 Bedroom House,3.0,15500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/discovery/roodepoort/gauteng/671/117912545,discovery|roodepoort|gauteng,Discovery,Roodepoort,3 Bedroom House,3.0,15500,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/ferndale/randburg/gauteng/4406/106703236,ferndale|randburg|gauteng,Ferndale,Randburg,1 Bedroom Apartment in Ferndale,1.0,7390,2026-12-16T18:09:56Z,2026-12-28T18:34:04Z
 https://www.property24.com/to-rent/ferndale/randburg/gauteng/4406/108571974,ferndale|randburg|gauteng,Ferndale,Randburg,Studio Apartment in Ferndale,1.0,5840,2026-12-16T18:09:56Z,2026-12-28T18:34:04Z
 https://www.property24.com/to-rent/ferndale/randburg/gauteng/4406/108572013,ferndale|randburg|gauteng,Ferndale,Randburg,2 Bedroom Apartment in Ferndale,2.0,8390,2026-12-16T18:09:56Z,2026-12-28T18:34:04Z
 https://www.property24.com/to-rent/ferndale/randburg/gauteng/4406/109802162,ferndale|randburg|gauteng,Ferndale,Randburg,2 Bedroom Apartment in Ferndale,2.0,11000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/ferndale/randburg/gauteng/4406/110532338,ferndale|randburg|gauteng,Ferndale,Randburg,2 Bedroom Apartment in Ferndale,2.0,7700,2026-12-28T18:34:04Z,2026-12-28T18:34:04Z
 https://www.property24.com/to-rent/ferndale/randburg/gauteng/4406/110616968,ferndale|randburg|gauteng,Ferndale,Randburg,2 Bedroom Apartment,2.0,7450,2026-12-16T18:09:56Z,2026-12-28T18:34:04Z
-https://www.property24.com/to-rent/ferndale/randburg/gauteng/4406/114228641,ferndale|randburg|gauteng,Ferndale,Randburg,1 Bedroom Apartment in Ferndale,1.0,6300,2026-12-16T18:09:56Z,2026-12-28T18:34:04Z
+https://www.property24.com/to-rent/ferndale/randburg/gauteng/4406/114228641,ferndale|randburg|gauteng,Ferndale,Randburg,1 Bedroom Apartment in Ferndale,1.0,6300,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/ferndale/randburg/gauteng/4406/116253622,ferndale|randburg|gauteng,Ferndale,Randburg,Studio Apartment in Ferndale,1.0,6090,2026-12-16T18:09:56Z,2026-12-28T18:34:04Z
 https://www.property24.com/to-rent/ferndale/randburg/gauteng/4406/117726878,ferndale|randburg|gauteng,Ferndale,Randburg,1 Bedroom Apartment in Ferndale,1.0,5500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/ferndale/randburg/gauteng/4406/117727219,ferndale|randburg|gauteng,Ferndale,Randburg,Studio Apartment in Ferndale,1.0,3850,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
@@ -139,8 +142,10 @@ https://www.property24.com/to-rent/groblerpark/roodepoort/gauteng/688/117887046,
 https://www.property24.com/to-rent/groblerpark/roodepoort/gauteng/688/117912468,groblerpark|roodepoort|gauteng,Groblerpark,Roodepoort,2 Bedroom Apartment,2.0,6500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/groblerpark/roodepoort/gauteng/688/117915595,groblerpark|roodepoort|gauteng,Groblerpark,Roodepoort,3 Bedroom Apartment,3.0,7400,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/groblerpark/roodepoort/gauteng/688/117922394,groblerpark|roodepoort|gauteng,Groblerpark,Roodepoort,3 Bedroom House,3.0,15000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/kensington-b/randburg/gauteng/4440/105595512,kensington-b|randburg|gauteng,Kensington B,Randburg,1 Bedroom Apartment,1.0,6200,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/kensington-b/randburg/gauteng/4440/117836699,kensington-b|randburg|gauteng,Kensington B,Randburg,1 Bedroom Apartment,1.0,5500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/kensington-b/randburg/gauteng/4440/105595512,kensington-b|randburg|gauteng,Kensington B,Randburg,1 Bedroom Apartment,1.0,6200,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/kensington-b/randburg/gauteng/4440/117809074,kensington-b|randburg|gauteng,Kensington B,Randburg,2 Bedroom Apartment,2.0,11000,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/kensington-b/randburg/gauteng/4440/117836699,kensington-b|randburg|gauteng,Kensington B,Randburg,1 Bedroom Apartment,1.0,5500,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/kensington-b/randburg/gauteng/4440/117938622,kensington-b|randburg|gauteng,Kensington B,Randburg,1 Bedroom Townhouse,1.0,6000,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/kosmosdal/centurion/gauteng/10811/115164785,kosmosdal|centurion|gauteng,Kosmosdal,Centurion,3 Bedroom House,3.0,14500,2026-12-24T06:59:01Z,2026-12-24T18:34:53Z
 https://www.property24.com/to-rent/kosmosdal/centurion/gauteng/10811/117889932,kosmosdal|centurion|gauteng,Kosmosdal,Centurion,3 Bedroom House,3.0,14500,2026-12-24T06:59:01Z,2026-12-24T06:59:01Z
 https://www.property24.com/to-rent/kosmosdal/centurion/gauteng/10811/117890119,kosmosdal|centurion|gauteng,Kosmosdal,Centurion,2 Bedroom Townhouse,2.0,9800,2026-12-24T06:59:01Z,2026-12-24T18:34:53Z
@@ -217,9 +222,12 @@ https://www.property24.com/to-rent/north-riding-ah/randburg/gauteng/4456/1178423
 https://www.property24.com/to-rent/north-riding-ah/randburg/gauteng/4456/117898018,north-riding-ah|randburg|gauteng,North Riding Ah,Randburg,3 Bedroom Townhouse,3.0,19000,2026-12-25T21:32:08Z,2026-12-25T21:32:08Z
 https://www.property24.com/to-rent/north-riding-ah/randburg/gauteng/4456/117912424,north-riding-ah|randburg|gauteng,North Riding Ah,Randburg,2 Bedroom Apartment,2.0,8500,2026-12-25T21:32:08Z,2026-12-25T21:32:08Z
 https://www.property24.com/to-rent/north-riding-ah/randburg/gauteng/4456/117914003,north-riding-ah|randburg|gauteng,North Riding Ah,Randburg,2 Bedroom Apartment,2.0,8500,2026-12-25T21:32:08Z,2026-12-25T21:32:08Z
-https://www.property24.com/to-rent/north-riding/randburg/gauteng/4455/114214009,north-riding|randburg|gauteng,North Riding,Randburg,1 Bedroom Apartment in North Riding,1.0,6300,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/north-riding/randburg/gauteng/4455/110684233,north-riding|randburg|gauteng,North Riding,Randburg,2 Bedroom Apartment,2.0,7800,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/north-riding/randburg/gauteng/4455/114214009,north-riding|randburg|gauteng,North Riding,Randburg,1 Bedroom Apartment in North Riding,1.0,6300,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/north-riding/randburg/gauteng/4455/116727908,north-riding|randburg|gauteng,North Riding,Randburg,1 Bedroom Apartment in North Riding,1.0,8500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/north-riding/randburg/gauteng/4455/117344409,north-riding|randburg|gauteng,North Riding,Randburg,1 Bedroom Apartment in North Riding,1.0,6200,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/north-riding/randburg/gauteng/4455/117003969,north-riding|randburg|gauteng,North Riding,Randburg,3 Bedroom House,3.0,19900,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/north-riding/randburg/gauteng/4455/117344409,north-riding|randburg|gauteng,North Riding,Randburg,1 Bedroom Apartment in North Riding,1.0,6200,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/north-riding/randburg/gauteng/4455/117714905,north-riding|randburg|gauteng,North Riding,Randburg,2 Bedroom Apartment,2.0,7800,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/north-riding/randburg/gauteng/4455/117907519,north-riding|randburg|gauteng,North Riding,Randburg,3 Bedroom Townhouse,3.0,12300,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/north-riding/randburg/gauteng/4455/117918458,north-riding|randburg|gauteng,North Riding,Randburg,3 Bedroom Townhouse,3.0,16000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/north-riding/randburg/gauteng/4455/117923483,north-riding|randburg|gauteng,North Riding,Randburg,2 Bedroom Apartment,2.0,12000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
@@ -281,6 +289,7 @@ https://www.property24.com/to-rent/rembrandt-park/johannesburg/gauteng/5286/1177
 https://www.property24.com/to-rent/rembrandt-park/johannesburg/gauteng/5286/117879806,rembrandt-park|johannesburg|gauteng,Rembrandt Park,Johannesburg,3 Bedroom House,3.0,14000,2026-12-25T21:32:08Z,2026-12-25T21:32:08Z
 https://www.property24.com/to-rent/rembrandt-park/johannesburg/gauteng/5286/117892070,rembrandt-park|johannesburg|gauteng,Rembrandt Park,Johannesburg,2 Bedroom Townhouse,2.0,8000,2026-12-25T21:32:08Z,2026-12-25T21:32:08Z
 https://www.property24.com/to-rent/rembrandt-park/johannesburg/gauteng/5286/117936016,rembrandt-park|johannesburg|gauteng,Rembrandt Park,Johannesburg,1 Bedroom Apartment,1.0,6700,2026-12-25T21:32:08Z,2026-12-25T21:32:08Z
+https://www.property24.com/to-rent/riversands/midrand/gauteng/32957/117937616,riversands|midrand|gauteng,Riversands,Midrand,3 Bedroom Apartment in Riversands,3.0,12500,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/roodepoort-west/roodepoort/gauteng/783/117761792,roodepoort-west|roodepoort|gauteng,Roodepoort West,Roodepoort,2 Bedroom Townhouse,2.0,7000,2026-12-26T20:00:55Z,2026-12-26T20:00:55Z
 https://www.property24.com/to-rent/roodepoort-west/roodepoort/gauteng/783/117904666,roodepoort-west|roodepoort|gauteng,Roodepoort West,Roodepoort,2 Bedroom Townhouse,2.0,7000,2026-12-26T20:00:55Z,2026-12-26T20:00:55Z
 https://www.property24.com/to-rent/rooihuiskraal-north/centurion/gauteng/422/111377753,rooihuiskraal-north|centurion|gauteng,Rooihuiskraal North,Centurion,2 Bedroom Apartment,2.0,8750,2026-12-26T20:00:55Z,2026-12-26T20:00:55Z
@@ -412,27 +421,33 @@ https://www.property24.com/to-rent/windsor-east/randburg/gauteng/4522/117840356,
 https://www.property24.com/to-rent/windsor-east/randburg/gauteng/4522/117880254,windsor-east|randburg|gauteng,Windsor East,Randburg,2 Bedroom Apartment,2.0,7000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/windsor-east/randburg/gauteng/4522/117906618,windsor-east|randburg|gauteng,Windsor East,Randburg,2 Bedroom Apartment,2.0,6800,2026-12-16T18:09:56Z,2026-12-28T18:34:04Z
 https://www.property24.com/to-rent/windsor-east/randburg/gauteng/4522/117917725,windsor-east|randburg|gauteng,Windsor East,Randburg,3 Bedroom Townhouse,3.0,8900,2026-12-16T18:09:56Z,2026-12-28T18:34:04Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/108258815,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom Apartment,1.0,5300,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/108258912,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,6350,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/108258966,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom Apartment,1.0,5300,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/108421736,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,7500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/109276354,windsor-west|randburg|gauteng,Windsor West,Randburg,3 Bedroom Apartment,3.0,10000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/109330936,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,6350,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/109912309,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom Apartment,1.0,5300,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/110139605,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,6350,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/108258815,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom Apartment in Windsor West,1.0,5300,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/108258912,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment in Windsor West,2.0,6350,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/108258966,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom Apartment,1.0,5300,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/108421736,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,7500,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/109276354,windsor-west|randburg|gauteng,Windsor West,Randburg,3 Bedroom Apartment,3.0,10000,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/109330936,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,6350,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/109912309,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom Apartment in Windsor West,1.0,5300,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/110139605,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment in Windsor West,2.0,6350,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/115353927,windsor-west|randburg|gauteng,Windsor West,Randburg,Studio Apartment,1.0,4800,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/115931609,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom Apartment,1.0,5300,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117650723,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom Apartment,1.0,5600,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/115931609,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom Apartment,1.0,5300,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/116043626,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,7000,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117026033,windsor-west|randburg|gauteng,Windsor West,Randburg,3 Bedroom Townhouse,3.0,9500,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117124743,windsor-west|randburg|gauteng,Windsor West,Randburg,4 Bedroom Townhouse,4.0,12000,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117650723,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom Apartment,1.0,5600,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117704452,windsor-west|randburg|gauteng,Windsor West,Randburg,3 Bedroom Apartment,3.0,10000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117705384,windsor-west|randburg|gauteng,Windsor West,Randburg,3 Bedroom Apartment,3.0,9500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117779855,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,7500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117779855,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,7500,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117820014,windsor-west|randburg|gauteng,Windsor West,Randburg,3 Bedroom Townhouse,3.0,9000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117853558,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom House,1.0,5000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117853620,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom House,1.0,6000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117832529,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom Apartment,1.0,5300,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117853558,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom House,1.0,5000,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117853620,windsor-west|randburg|gauteng,Windsor West,Randburg,1 Bedroom House,1.0,6000,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117896037,windsor-west|randburg|gauteng,Windsor West,Randburg,3 Bedroom Apartment,3.0,9000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117898378,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,7500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
-https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117898386,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,7500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117898378,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,7500,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117898386,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,7500,2026-12-16T18:09:56Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117898595,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Townhouse,2.0,8500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117927449,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,7200,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
+https://www.property24.com/to-rent/windsor-west/randburg/gauteng/4525/117932100,windsor-west|randburg|gauteng,Windsor West,Randburg,2 Bedroom Apartment,2.0,7000,2026-12-29T18:47:04Z,2026-12-29T18:47:04Z
 https://www.property24.com/to-rent/zandspruit/randburg/gauteng/33396/117739726,zandspruit|randburg|gauteng,Zandspruit,Randburg,3 Bedroom House,3.0,24000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/zandspruit/randburg/gauteng/33396/117752722,zandspruit|randburg|gauteng,Zandspruit,Randburg,1 Bedroom Apartment,1.0,7500,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
 https://www.property24.com/to-rent/zandspruit/randburg/gauteng/33396/117778101,zandspruit|randburg|gauteng,Zandspruit,Randburg,House,,20000,2026-12-16T18:09:56Z,2026-12-16T18:09:56Z
