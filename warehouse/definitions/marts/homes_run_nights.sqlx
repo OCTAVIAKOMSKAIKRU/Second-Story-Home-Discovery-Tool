@@ -1,0 +1,25 @@
+config {
+  type: "view",
+  schema: "homes_marts",
+  description: "View, current after every load. One row per source and night (SA time, noon to noon) from each source's first run to last night: covered, failed (runs but none saved) or missed (no run). The permanent record of gaps; assert_homes_nightly alerts on the last 3 nights only.",
+  tags: ["homes"]
+}
+js { const tz = dataform.projectConfig.vars.local_tz; }
+WITH span AS (
+  SELECT source, MIN(night_date) AS first_night FROM ${ref("homes_runs")} GROUP BY source
+),
+nights AS (
+  SELECT s.source, night FROM span s,
+    UNNEST(GENERATE_DATE_ARRAY(s.first_night,
+      DATE_SUB(DATE(TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 12 HOUR), '${tz}'), INTERVAL 1 DAY))) AS night
+)
+SELECT
+  n.source, n.night AS night_date, FORMAT_DATE('%a', n.night) AS weekday,
+  COUNT(r.run_id) AS runs, COUNTIF(r.outcome = 'saved') AS saved_runs,
+  CASE WHEN COUNTIF(r.outcome = 'saved') > 0 THEN 'covered' WHEN COUNT(r.run_id) > 0 THEN 'failed' ELSE 'missed' END AS status,
+  MIN(r.started_at) AS first_started_at,
+  -- Q8: a night with no saved run has unknown tiles (NULL), not 0.
+  SUM(IF(r.outcome = 'saved', r.tiles_seen, NULL)) AS tiles_saved
+FROM nights n
+LEFT JOIN ${ref("homes_runs")} r ON r.source = n.source AND r.night_date = n.night
+GROUP BY n.source, n.night

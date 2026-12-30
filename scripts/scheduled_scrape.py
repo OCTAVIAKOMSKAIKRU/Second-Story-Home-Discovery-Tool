@@ -13,6 +13,10 @@ Steps, each must pass before the next:
                                  never blocks the listings, but makes the exit code 1 so it is noticed
   3. app.py                      the dashboard still loads the data
   4. scripts/check_data.py       data checks before anything is committed
+  4b. scripts/replay_raw.py      validator: every page this run fetched was saved (redacted, raw/, git-ignored) and
+                                 replaying it gives the tiles, reasons and rows the run recorded and saved; a
+                                 mismatch makes the exit code 1 but never blocks the commit. Saved pages older
+                                 than RAW_KEEP_DAYS (default 30) are then pruned.
   5. git commit + push           listings and rents (when saved) and the ledger (always)
   6. scripts/load_warehouse.py   BigQuery homes_raw, only when HOMES_GCP_PROJECT is set; a failed load makes the
                                  exit code 1 but never undoes the commit
@@ -27,6 +31,7 @@ Each run's output also goes to logs/scrape-<UTC time>.log (git-ignored).
 """
 import argparse
 import os
+import json
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -61,6 +66,34 @@ def step(log, name, cmd, env=None, hide=()):
     return code
 
 
+def new_run_ids(since):
+    """run_ids of the ledger records after the first `since` ones: the runs this nightly made."""
+    if not os.path.exists(LEDGER):
+        return []
+    with open(LEDGER, encoding="utf-8") as f:
+        lines = [line for line in f if line.strip()]
+    ids = []
+    for line in lines[since:]:
+        try:
+            ids.append(json.loads(line)["run_id"])
+        except (ValueError, KeyError):
+            pass
+    return ids
+
+
+def prune_raw(log, raw_dir, keep_days):
+    # Imported here, not at the top: raw_store needs bs4, and the preflight step is what reports a missing package.
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    try:
+        from scraper import raw_store
+        gone = raw_store.prune(raw_dir, keep_days=keep_days)
+    except (ImportError, OSError) as e:
+        _log_line(log, f"raw prune failed: {e}")
+        return
+    _log_line(log, f"raw: {len(raw_store.runs(raw_dir))} runs kept in {os.path.relpath(raw_dir, ROOT)}, "
+                   f"{len(gone)} older than {keep_days} days removed")
+
+
 def ledger_lines():
     if not os.path.exists(LEDGER):
         return 0
@@ -83,7 +116,8 @@ def main(argv=None):
     os.makedirs(os.path.join(ROOT, "logs"), exist_ok=True)
     log_path = os.path.join(ROOT, "logs", f"scrape-{started:%Y%m%dT%H%M%SZ}.log")
     py = sys.executable
-    env = {**os.environ, "SCRAPE_RUNNER": args.runner}
+    raw_dir = os.environ.get("SCRAPE_RAW_DIR") or os.path.join(ROOT, "raw")
+    env = {**os.environ, "SCRAPE_RUNNER": args.runner, "SCRAPE_RAW_DIR": raw_dir}
 
     with open(log_path, "w", encoding="utf-8") as log:
         _log_line(log, f"scheduled scrape on runner '{args.runner}', {started:%Y-%m-%dT%H:%M:%SZ}")
@@ -103,7 +137,7 @@ def main(argv=None):
                            "install them with `pip install -r requirements.txt`. Nothing scraped.")
             return 1
 
-        before = ledger_lines()
+        first = before = ledger_lines()
         scrape = step(log, "scrape", [py, "-u", "run_scrape.py"], env)
         if scrape != 0 and ledger_lines() == before:
             # run_scrape.py always appends a ledger record when it runs; no record means it crashed first.
@@ -120,6 +154,12 @@ def main(argv=None):
             if step(log, name, cmd, hide=BARE_MODE_NOISE) != 0:
                 _log_line(log, f"stopped: {name} failed; nothing committed")
                 return 1
+        replay = "skipped"
+        runs = new_run_ids(first)
+        if runs:
+            cmd = [py, "scripts/replay_raw.py", "--check", "--raw-dir", raw_dir] + [a for r in runs for a in ("--run", r)]
+            replay = "ok" if step(log, "replay check", cmd) == 0 else "problems (see above)"
+        prune_raw(log, raw_dir, int(os.environ.get("RAW_KEEP_DAYS") or 30))
 
         if not args.no_git:
             existing = [p for p in DATA_PATHS if os.path.exists(os.path.join(ROOT, p))]
@@ -142,8 +182,10 @@ def main(argv=None):
             # 0 loaded and every check passed; 3 loaded but a check failed (see homes_marts.homes_warehouse_status)
             code = step(log, "warehouse load", [py, "scripts/load_warehouse.py"])
             warehouse = {0: "loaded", 3: "loaded, checks failed"}.get(code, "failed")
-        _log_line(log, f"done: scrape {outcome}, rents {rents}, warehouse {warehouse}; log {os.path.relpath(log_path, ROOT)}")
-    return scrape or int(rents not in ("saved", "skipped")) or int(warehouse != "loaded" and warehouse != "skipped")
+        _log_line(log, f"done: scrape {outcome}, rents {rents}, replay {replay}, warehouse {warehouse}; "
+                       f"log {os.path.relpath(log_path, ROOT)}")
+    return (scrape or int(rents not in ("saved", "skipped")) or int(warehouse != "loaded" and warehouse != "skipped")
+            or int(replay not in ("ok", "skipped")))
 
 
 if __name__ == "__main__":

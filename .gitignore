@@ -12,3 +12,6 @@ logs/
 # Local links to an installed package's agent skills; they point into a personal Python env
 .agents/skills/developing-with-streamlit
 .claude/skills/developing-with-streamlit
+
+# Raw capture: fetched pages, redacted, kept 30 days on the machine that ran the scrape (scraper/raw_store.py)
+raw/

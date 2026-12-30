@@ -1,0 +1,12 @@
+config { type: "assertion", description: "Every run since 30 Dec 2026 read its tiles: lost tiles (unparsed + no_price) at most 10% of tiles, and shown prices agree with the page's schema.org prices on at least 80% of checked tiles (10 or more checked). Tiles skipped on purpose (commercial, developments, rooms) are not losses.", tags: ["homes"] }
+SELECT run_id AS id,
+  FORMAT('%s lost %d of %d tiles (%.0f%%; more than 10%%), areas %s: the parser may no longer read the page',
+         source, tiles_lost, tiles_seen, 100 * tiles_lost / tiles_seen, ARRAY_TO_STRING(areas_fetched, ', ')) AS problem
+FROM ${ref("homes_runs")}
+WHERE tiles_lost IS NOT NULL AND tiles_seen > 0 AND tiles_lost / tiles_seen > 0.10
+UNION ALL
+SELECT run_id,
+  FORMAT('%s: %d of %d shown prices differ from the schema.org price: the layout or the parser changed',
+         source, crosscheck_mismatched, crosscheck_checked)
+FROM ${ref("homes_runs")}
+WHERE crosscheck_checked >= 10 AND crosscheck_mismatched / crosscheck_checked > 0.2

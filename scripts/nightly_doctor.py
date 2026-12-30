@@ -244,7 +244,8 @@ def check_ledger(records, bad, today=None):
             if refused:
                 parts.append(f"ran but not saved on {', '.join(refused)}")
             out.append(Finding("missed_nights", "warn", f"{source}: " + "; ".join(parts) +
-                               ". Missed nights cannot be backfilled: the site only shows what is listed today"))
+                               ". Missed nights cannot be backfilled: the site only shows what is listed today. The area rotation "
+                               "resumes after the last saved run's areas, so no area is skipped"))
     return out
 
 

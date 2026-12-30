@@ -1,17 +1,27 @@
 config {
   type: "view",
   schema: "homes_core",
-  description: "View, current after every load. One row per scrape run (listings and rents), from the run ledger. Times in UTC; run_date in SA time.",
+  description: "View, current after every load. One row per scrape run (listings and rents), from the run ledger. Times in UTC; run_date in SA time; night_date is the night a run belongs to (SA time, a run before noon counts for the night before, so a late catch-up run at 08:59 fills the previous night). tiles_lost = unparsed + no_price tiles (NULL before 30 Dec 2026, when tile_reasons was added).",
   tags: ["homes"]
 }
 js { const tz = dataform.projectConfig.vars.local_tz; }
 SELECT
   run_id, source, runner, parser_version, outcome, balanced, stop_reason,
   started_at, finished_at, DATE(started_at, '${tz}') AS run_date,
+  DATE(TIMESTAMP_SUB(started_at, INTERVAL 12 HOUR), '${tz}') AS night_date,
   pages_ok, pages_refused, requests, retries, waited_s,
   tiles_seen, rows_parsed, rows_parse_failed, rows_unique, rows_duplicate, rows_new, rows_updated,
   ARRAY_LENGTH(pages) AS pages_planned,
-  ARRAY_LENGTH(gate_problems) AS gate_problem_count
+  ARRAY_LENGTH(gate_problems) AS gate_problem_count,
+  tile_reasons,
+  IF(tile_reasons IS NULL OR LAX_INT64(tile_reasons.tiles) IS NULL, NULL,
+     IFNULL(LAX_INT64(tile_reasons.unparsed), 0) + IFNULL(LAX_INT64(tile_reasons.no_price), 0)) AS tiles_lost,
+  crosscheck,
+  LAX_INT64(crosscheck.checked) AS crosscheck_checked,
+  LAX_INT64(crosscheck.mismatched) AS crosscheck_mismatched,
+  -- The suburb slug of each fetched page, from its address (a URL, not JSON, so Q6 does not apply).
+  ARRAY(SELECT REGEXP_EXTRACT(p.url, r'/(?:to-rent|for-sale)/([^/]+)/') FROM UNNEST(pages) AS p
+        WHERE p.outcome = 'ok') AS areas_fetched
 FROM ${ref({ schema: "homes_raw", name: "scrape_runs" })}
 -- Q7: the ledger is append-only, so a re-loaded run keeps its latest finish.
 QUALIFY ROW_NUMBER() OVER (PARTITION BY run_id ORDER BY finished_at DESC, started_at DESC) = 1

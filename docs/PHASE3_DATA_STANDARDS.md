@@ -58,6 +58,7 @@ Four incidents in this repo shaped these rules:
 **2.4 Backfill only from real captures.** Web data cannot be recreated after the fact. The only backfill source for this repo is the git history of the CSV (bot snapshots 2026-01-12 → 2026-01-18), and those snapshots must pass §3 before they are loaded. Some don't: the 2026-01-18 bot side had 9.8 trillion-rand prices.
 
 **2.5 Record coverage gaps.** Keep a coverage table: dates with data, dates missing, and why. 2026-01-19 → 2026-12-12 is a known gap.
+*Today (30 Dec 2026):* `homes_marts.homes_run_nights` (one row per source and night, covered / failed / missed) and `assert_homes_nightly`; raw pages are captured nightly for replay (`scripts/replay_raw.py`, read-only), docs/WAREHOUSE.md §3.3.
 
 ## 3. Validation
 
