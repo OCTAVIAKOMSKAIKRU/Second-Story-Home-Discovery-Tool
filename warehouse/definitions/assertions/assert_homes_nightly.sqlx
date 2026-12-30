@@ -1,0 +1,21 @@
+config { type: "assertion", description: "Each of the last 3 nights before tonight has a saved run per source (a night is SA time, noon to noon). A missed night cannot be fetched later; the rotation resumes where the last saved run stopped. Older gaps stay on record in homes_marts.homes_run_nights.", tags: ["homes"] }
+js { const tz = dataform.projectConfig.vars.local_tz; }
+WITH tonight AS (SELECT DATE(TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 12 HOUR), '${tz}') AS d),
+sources AS (
+  SELECT DISTINCT source FROM ${ref("homes_runs")}
+  WHERE started_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 31 DAY)
+),
+nights AS (
+  SELECT source, night FROM sources, tonight,
+    UNNEST(GENERATE_DATE_ARRAY(DATE_SUB(tonight.d, INTERVAL 3 DAY), DATE_SUB(tonight.d, INTERVAL 1 DAY))) AS night
+)
+SELECT FORMAT('%s|%t', n.source, n.night) AS id,
+  FORMAT('%s: no saved run on the night of %s (%s)', n.source, FORMAT_DATE('%a %d %b %Y', n.night),
+         IF(COUNT(r.run_id) = 0, 'no run at all: the PC was off or the task did not start',
+            FORMAT('%d run(s), none saved: %s', COUNT(r.run_id), STRING_AGG(DISTINCT r.outcome)))) AS problem
+FROM nights n
+-- Q5: a direct filter on the partition column, so only the last few days are read.
+LEFT JOIN (SELECT * FROM ${ref("homes_runs")} WHERE started_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 5 DAY)) r
+  ON r.source = n.source AND r.night_date = n.night
+GROUP BY n.source, n.night
+HAVING COUNTIF(r.outcome = 'saved') = 0

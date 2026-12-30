@@ -7,13 +7,15 @@ Source: Property24 area pages (/for-sale/<suburb>/<town>/gauteng/<id>) listed in
 with the R300k-R700k price filter. robots.txt allows these; it disallows the advanced search used before
 (checked 2026-12-14: "Disallow: /for-sale/advanced-search"). We ask only where the site says we may.
 
-Fetching is polite and configurable through SCRAPE_* environment variables (scraper/fetch.py). Each night asks
-for the next SCRAPE_PAGES areas in the list, so the whole list is covered every ceil(areas / SCRAPE_PAGES)
-days, and every run appends a balanced ledger record to data/scrape_runs.jsonl (scraper/ledger.py), whether
-it saved data or not.
-  SCRAPE_PAGES       area pages to ask for per run (default 10: 59 areas are covered every 6 days, inside
+Fetching is polite and configurable through SCRAPE_* environment variables (scraper/fetch.py). Each run asks
+for the next SCRAPE_PAGES areas in the list after the last area the previous saved run fetched, so the whole list
+is covered every ceil(areas / SCRAPE_PAGES) runs and a missed night delays the rotation instead of skipping its areas
+(resume_after). With no saved run in the ledger the rotation falls back to the date. Every run appends a balanced
+ledger record to data/scrape_runs.jsonl (scraper/ledger.py), whether it saved data or not.
+  SCRAPE_PAGES       area pages to ask for per run (default 10: 59 areas are covered every 6 runs, inside
                      the 7-day "seen recently" window)
-  SCRAPE_START_PAGE  start at this area (1-based row of config/p24_areas.csv) instead of today's rotation
+  SCRAPE_START_PAGE  start at this area (1-based row of config/p24_areas.csv) instead of the rotation
+  SCRAPE_RAW_DIR     save each fetched page there, redacted, for replay (scraper/raw_store.py); unset: not saved
 """
 import logging
 import os
@@ -27,7 +29,7 @@ from logic.availability import history_from_legacy, listing_key, upsert_history
 from logic.validation import validate
 from scraper import ledger as L
 from scraper.fetch import FetchConfig, PoliteFetcher
-from scraper.scraper import Property24Scraper
+from scraper.scraper import Property24Scraper, crosscheck_problems
 
 DATA_FILE = "data/property24_listings.csv"
 HISTORY_FILE = "data/listing_history.csv"   # every listing ever seen, with first_seen / last_seen
@@ -77,19 +79,48 @@ def load_areas(path=AREAS_FILE):
     return [f"{SITE}{p}?{PRICE_FILTER}" for p in paths]
 
 
-def plan_pages(n_areas, env=None, today=None):
-    """Which areas (1-based) to ask for today: the next block of SCRAPE_PAGES in the list.
+def plan_pages(n_areas, env=None, today=None, resume_after=None):
+    """Which areas (1-based) to ask for: the next block of SCRAPE_PAGES in the list.
 
-    Day d starts at area (d * k) mod n, so consecutive nights tile the list and every area is asked for
-    once every ceil(n / k) days, never k nights in a row and then not for weeks."""
+    resume_after (1-based, from resume_after()): start at the area after it, so runs tile the list in order even
+    when a night is missed or two runs fall on one day. Without it, day d starts at area (d * k) mod n, so
+    consecutive nights tile the list and every area is asked for once every ceil(n / k) days."""
     env = os.environ if env is None else env
     k = int(env.get("SCRAPE_PAGES") or DEFAULT_PAGES_PER_RUN)
     start = int(env["SCRAPE_START_PAGE"]) if env.get("SCRAPE_START_PAGE") else None
     if k < 1 or n_areas < 1 or (start is not None and not 1 <= start <= n_areas):
         raise ValueError(f"SCRAPE_PAGES must be >= 1 and SCRAPE_START_PAGE within 1..{n_areas}")
     today = today or datetime.now(timezone.utc).date()
-    first = start - 1 if start else (today.toordinal() * k) % n_areas
+    if start:
+        first = start - 1
+    elif resume_after:
+        first = resume_after % n_areas
+    else:
+        first = (today.toordinal() * k) % n_areas
     return [(first + i) % n_areas + 1 for i in range(min(k, n_areas))]
+
+
+def _path(url):
+    return (url or "").split("?")[0].rstrip("/")
+
+
+def resume_after(records, source, urls):
+    """1-based position in urls of the last area that the latest saved run of this source fetched (HTTP 200), or
+    None when there is no such run or its area is no longer in the list. Areas a saved run was refused are asked
+    for again next time. Matched by address, not page number, so reordering the area list cannot shift it."""
+    where = {_path(u): i + 1 for i, u in enumerate(urls)}
+    for r in reversed(records or []):
+        if r.get("source") != source or r.get("outcome") != "saved":
+            continue
+        fetched = [where.get(_path(p.get("url"))) for p in r.get("pages", []) if p.get("outcome") == "ok"]
+        fetched = [i for i in fetched if i]
+        return fetched[-1] if fetched else None
+    return None
+
+
+def raw_dir(env=None):
+    env = os.environ if env is None else env
+    return env.get("SCRAPE_RAW_DIR") or None
 
 
 def runner(env=None):
@@ -101,15 +132,21 @@ def runner(env=None):
 def main(fetcher=None, env=None, ledger_path=None, areas_path=None):
     ledger_path = ledger_path or L.LEDGER_FILE
     fetcher = fetcher or PoliteFetcher(FetchConfig.from_env(env))
+    env = os.environ if env is None else env
     areas = load_areas(areas_path or AREAS_FILE)
-    pages = plan_pages(len(areas), env)
+    after = resume_after(L.read(ledger_path), "property24", areas)
+    pages = plan_pages(len(areas), env, resume_after=after)
     run = L.RunLedger.start("property24", f"{SITE} area pages ({AREAS_FILE}, {len(areas)} areas, {PRICE_FILTER})",
                             fetcher.config.as_dict())
     run.runner = runner(env)
-    log.info("run %s: areas %s, %.0f-%.0f s apart", run.run_id, pages, fetcher.config.delay_min_s, fetcher.config.delay_max_s)
+    log.info("run %s: areas %s (%s), %.0f-%.0f s apart", run.run_id, pages,
+             f"after area {after}, the last one the previous saved run fetched" if after and not env.get("SCRAPE_START_PAGE")
+             else "start page set" if env.get("SCRAPE_START_PAGE") else "by date: no saved run to follow",
+             fetcher.config.delay_min_s, fetcher.config.delay_max_s)
     outcome = "error"
     try:
-        df = Property24Scraper(base_url=SITE, fetcher=fetcher, page_urls=areas).scrape(pages, ledger=run)
+        df = Property24Scraper(base_url=SITE, fetcher=fetcher, page_urls=areas).scrape(pages, ledger=run,
+                                                                                       raw_dir=raw_dir(env))
         log.info("scraped %d raw rows from %d of %d pages", len(df), run.count("ok"), len(pages))
 
         seen_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -121,9 +158,14 @@ def main(fetcher=None, env=None, ledger_path=None, areas_path=None):
             log.info("dropped %d duplicate listings", before - len(df))
             df["Scraped_At"] = seen_at
         run.rows_unique, run.rows_duplicate = len(df), run.rows_parsed - len(df)
+        # A POA listing (price 0) is kept on purpose; only tiles the parser returned nothing for are lost.
+        run.tile_reasons = {k: int(v) for k, v in {
+            "tiles": run.tiles_seen, "kept": run.rows_unique, "duplicate": run.rows_duplicate,
+            "poa": int((df["Price"] == 0).sum()) if "Price" in df else 0, "unparsed": run.rows_parse_failed}.items() if v or k in ("tiles", "kept")}
 
         # The ledger is a gate too: rows that do not add up are never saved.
-        run.gate_problems = [f"ledger: {p}" for p in run.imbalances()] + validate(df, PRICE_BAND)
+        run.gate_problems = ([f"ledger: {p}" for p in run.imbalances()] + validate(df, PRICE_BAND)
+                             + crosscheck_problems(run.crosscheck))
         if run.gate_problems:
             for p in run.gate_problems:
                 log.error("validation failed: %s", p)

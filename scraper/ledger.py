@@ -62,6 +62,12 @@ class RunLedger:
     rows_new: int = 0
     rows_updated: int = 0
     gate_problems: list = field(default_factory=list)
+    # Why each tile did or did not become a row: {'tiles', 'kept', 'duplicate', 'unparsed', ...}. Rents add the
+    # skip reasons of scripts/collect_rents.py (not_home, no_price, ...). Lost tiles are 'unparsed' + 'no_price';
+    # the rest were skipped on purpose. Empty in records written before 30 Dec 2026.
+    tile_reasons: dict = field(default_factory=dict)
+    # Shown price against the page's schema.org price, over the run's regular tiles (scraper.scraper.crosscheck).
+    crosscheck: dict = field(default_factory=dict)
     outcome: str = ""
     finished_at: str = ""
 

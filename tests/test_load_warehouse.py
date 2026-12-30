@@ -256,7 +256,7 @@ def test_checks_pass_and_every_step_is_recorded(repo, monkeypatch):
     fake = FakeBq(repo, loaded=ALL_LOADED, events=True)
     code, lines = run(repo, fake, monkeypatch=monkeypatch)
     assert code == 0, lines
-    assert "checks: all 3 passed" in lines and "events: 6 recorded in homes_assertions.warehouse_events" in lines
+    assert "checks: all 5 passed" in lines and "events: 8 recorded in homes_assertions.warehouse_events" in lines
     loads = [e for e in fake.written if e["kind"] == "load"]
     checks = [e for e in fake.written if e["kind"] == "assertion"]
     assert [(e["object"], e["status"]) for e in loads] == [(t.name, "ok") for t in L.TABLES]
@@ -289,6 +289,7 @@ def test_a_broken_check_is_named_not_hidden(repo, monkeypatch):
     assert code == 3
     status = {e["object"]: (e["status"], e["code"]) for e in fake.written if e["kind"] == "assertion"}
     assert status == {"assert_homes_data": ("pass", ""), "assert_homes_fresh": ("pass", ""),
+                      "assert_homes_nightly": ("pass", ""), "assert_homes_parse": ("pass", ""),
                       "assert_homes_runs": ("error", "check_error")}
 
 

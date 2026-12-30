@@ -9,11 +9,13 @@ What is kept per advert: its path, suburb, title (e.g. "2 Bedroom Apartment"), b
 No agent or agency names. Skipped, because they are not one home at one rent: development tiles ("From R4 500 to
 R6 500"), commercial and industrial property and rooms (logic/rents.py is_home), and rents outside R1 000-R100 000.
 
-Each run asks for the next RENT_PAGES areas (default 5, so 59 areas are covered every 12 days, well inside the 90
-days logic/rents.py counts as current), merges the adverts into data/rent_listings.csv, and appends a balanced
-ledger record (source property24-rents) to data/scrape_runs.jsonl, saved or not.
+Each run asks for the next RENT_PAGES areas after the last one the previous saved rent run fetched (default 5, so 59
+areas are covered every 12 runs, well inside the 90 days logic/rents.py counts as current), merges the adverts into
+data/rent_listings.csv, and appends a balanced ledger record (source property24-rents) to data/scrape_runs.jsonl,
+saved or not. The record's tile_reasons says why each tile did or did not become a rent row (REASONS below).
   RENT_PAGES        rental area pages per run (default 5)
-  RENT_START_PAGE   start at this area (1-based row of config/p24_areas.csv) instead of today's rotation
+  RENT_START_PAGE   start at this area (1-based row of config/p24_areas.csv) instead of the rotation
+  SCRAPE_RAW_DIR    save each fetched page there, redacted, for replay (scraper/raw_store.py)
 Exit code 0 when saved, 1 when rejected.
 """
 import logging
@@ -32,7 +34,7 @@ from logic.availability import listing_key  # noqa: E402
 from logic.location import parse_location  # noqa: E402
 from scraper import ledger as L  # noqa: E402
 from scraper.fetch import FetchConfig, PoliteFetcher  # noqa: E402
-from scraper.scraper import Property24Scraper  # noqa: E402
+from scraper.scraper import Property24Scraper, crosscheck_problems  # noqa: E402
 
 DEFAULT_PAGES_PER_RUN = 5
 # Parser health: the share of tiles that carry any price at all. A changed layout loses the price on every tile; a
@@ -133,19 +135,23 @@ def main(fetcher=None, env=None, ledger_path=None, areas_path=None, rent_file=R.
     ledger_path = ledger_path or L.LEDGER_FILE
     fetcher = fetcher or PoliteFetcher(FetchConfig.from_env(env))
     urls = rent_urls(areas_path or S.AREAS_FILE)
+    after = S.resume_after(L.read(ledger_path), "property24-rents", urls)
     pages = S.plan_pages(len(urls), {"SCRAPE_PAGES": env.get("RENT_PAGES") or str(DEFAULT_PAGES_PER_RUN),
-                                     "SCRAPE_START_PAGE": env.get("RENT_START_PAGE", "")})
+                                     "SCRAPE_START_PAGE": env.get("RENT_START_PAGE", "")}, resume_after=after)
     run = L.RunLedger.start("property24-rents", f"{S.SITE}/to-rent/ area pages ({S.AREAS_FILE}, {len(urls)} areas)",
                             fetcher.config.as_dict())
     run.runner = S.runner(env)
-    log.info("rents run %s: areas %s", run.run_id, pages)
+    log.info("rents run %s: areas %s (%s)", run.run_id, pages,
+             "start page set" if env.get("RENT_START_PAGE") else f"after area {after}" if after else "by date")
     outcome = "error"
     try:
-        raw = Property24Scraper(base_url=S.SITE, fetcher=fetcher, page_urls=urls).scrape(pages, ledger=run)
+        raw = Property24Scraper(base_url=S.SITE, fetcher=fetcher, page_urls=urls).scrape(pages, ledger=run,
+                                                                                         raw_dir=S.raw_dir(env))
         seen_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         rows = to_rows(raw, seen_at)
         why = reasons(raw)
         counts = breakdown(why, run.tiles_seen)
+        run.tile_reasons = counts
         log.info("rents tiles: %s", describe(counts))
         # Titles are property types ("Commercial Property"), never names: logged so a home type the filter misses shows.
         not_home = Counter(re.sub(r"^\d+(\.\d+)? Bedroom ", "", t) for t in raw.loc[why == "not_home", "Title"]) \
@@ -158,7 +164,7 @@ def main(fetcher=None, env=None, ledger_path=None, areas_path=None, rent_file=R.
         run.rows_unique = len(rows)
         run.rows_parsed = run.rows_unique + run.rows_duplicate
         run.rows_parse_failed = run.tiles_seen - run.rows_parsed
-        problems = [f"ledger: {p}" for p in run.imbalances()]
+        problems = [f"ledger: {p}" for p in run.imbalances()] + crosscheck_problems(run.crosscheck)
         if run.count("ok") == 0:
             problems.append("no rental page was fetched")
         else:

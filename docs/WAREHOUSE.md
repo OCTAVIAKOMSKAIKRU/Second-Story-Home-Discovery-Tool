@@ -1,9 +1,11 @@
 # Homes warehouse (BigQuery + Dataform)
 
-**Status (23 Dec 2026):** loaded after every nightly by `scripts/load_warehouse.py` on the PC (§3). `homes_core` and
+**Status (30 Dec 2026):** loaded after every nightly by `scripts/load_warehouse.py` on the PC (§3). `homes_core` and
 `homes_marts` are **views**, so they show each load the moment it lands; nothing needs rebuilding. After every load the
 loader runs the assertions and records every step, with what it checks, why it failed and when, in
-`homes_assertions.warehouse_events` (§3.2). Exit gate §5: all four checks pass on the 22 Dec data (§5.1).
+`homes_assertions.warehouse_events` (§3.2). Exit gate §5: all four checks pass on the 22 Dec data (§5.1). Since
+30 Dec the ledger also records why each tile was kept or skipped and a schema.org price cross-check, and two more
+checks watch them and the nightly's coverage (§3.3).
 
 Built only on this repository's own files. It follows the same engineering pattern as the group's other products
 (raw → core → marts → assertions, parity, reconciliation, freshness) but reads and writes **only** `homes_*` datasets.
@@ -27,9 +29,12 @@ alert when the nightly collection stops (as it did after 19 Dec 2026, unnoticed 
 | | `homes_suburb_buy_vs_rent` | suburb: listings shown, median price, local rent | |
 | | `homes_run_health` | run vs its 7-run baseline; days since last saved run | PHASE3 §4.2 |
 | | `homes_warehouse_status` | the latest event per table load and per assertion | §3.2 |
+| | `homes_run_nights` | source × night (SA, noon to noon): covered, failed or missed | PHASE3 §2.5 coverage |
 | `homes_assertions` | `assert_homes_runs` | saved runs balanced | PHASE3 §4.1a |
 | | `assert_homes_data` | timestamps parse, suburb key present, parity | |
 | | `assert_homes_fresh` | a saved run in the last 2 days | PHASE3 §4.3 |
+| | `assert_homes_nightly` | a saved run on each of the last 3 nights, per source | §3.3 |
+| | `assert_homes_parse` | lost tiles ≤ 10%; shown prices agree with schema.org on ≥ 80% | §3.3 |
 | | `warehouse_events` (table) | one table load or one assertion, per loader run | `schemas/warehouse_events.bq.json` |
 
 **Why views.** The data is small (under 1 MB) and changes once a night, so a view costs nothing to recompute and is
@@ -114,7 +119,7 @@ cause and repairs only what is mechanical and safe:
 | `dirty_data` | a run stopped after scraping, before the data check | stash (kept, recoverable) |
 | `diverged_mixed`, `dirty_code`, `not_on_main` | your work, or both sides changed the data | none: stops and says what to run |
 | `last_run_stopped`, `no_run_logs` | the newest log's stop reason, or the task never ran here | none: the evidence |
-| `missed_nights`, `stale` | nights with no ledger record, or only refused runs | none: missed nights cannot be backfilled |
+| `missed_nights`, `stale` | nights with no ledger record, or only refused runs | none: missed nights cannot be backfilled; the rotation resumes their areas next run (§3.3) |
 
 ## 4. Build
 
@@ -151,6 +156,29 @@ saves by 23 Dec.
 
 Found on the first real run: BigQuery rejects `ARRAY_AGG(... IGNORE NULLS)` as a window function, which `dataform compile`
 does not catch. `homes_run_health` now wraps each value in a STRUCT and drops NULLs when unnested.
+
+### 3.3 Validators and backfill around the scrape (30 Dec 2026)
+
+Investigated on 30 Dec: the rent runs' 29-57 "parse failures" a night were adverts skipped on purpose (commercial
+property, developments, rooms), not tiles the parser lost. On a live rental page and a live sale page our parser and
+the page's own schema.org data agreed on 35 of 35 regular tiles. What was missing was a record of the reasons.
+
+| Piece | Where | What it guarantees |
+|---|---|---|
+| `tile_reasons` (ledger, `scrape_runs` JSON column) | `run_scrape.py`, `scripts/collect_rents.py` | every tile counted as kept, duplicate, skipped on purpose (`not_home`, `not_rental`, `rent_out_of_range`, `no_location`, `poa` for listings) or lost (`unparsed`, `no_price`) |
+| `crosscheck` (ledger, JSON column) | `scraper/scraper.py` | the price shown to a person against the schema.org price given to machines; more than 20% disagreeing (10+ tiles) is a **gate**: the run is rejected and the old data kept |
+| `assert_homes_parse` | warehouse | names any run that lost more than 10% of its tiles, with its areas |
+| Catch-up rotation | `run_scrape.resume_after` | each run starts after the last area the previous saved run fetched, so a missed night delays the rotation instead of skipping its areas (27 Dec skipped Kosmosdal to Lindhaven for a cycle; two runs on 24 Dec asked for the same rent areas twice) |
+| `assert_homes_nightly`, `homes_run_nights` | warehouse | names each of the last 3 nights without a saved run; the mart keeps every gap since the first run |
+| Raw capture | `scraper/raw_store.py`, `raw/` (git-ignored) | each fetched page, redacted (no agent, agency or contact details, no scripts), gzipped with a checksum, kept 30 days on the PC; the only backfill this source allows (PHASE3 §2.4) |
+| Replay | `scripts/replay_raw.py` | re-parses stored pages with today's parser, read-only; the nightly runs it with `--check` on its own runs: every fetched page stored, and the replay gives the run's tiles, reasons and saved rows |
+
+A missed night still cannot be fetched later: the site shows only what is advertised today. Raw capture makes past
+nights re-parseable (after a parser fix), not re-fetchable.
+
+```sql
+SELECT source, night_date, weekday, status, runs FROM homes_marts.homes_run_nights WHERE status != 'covered' ORDER BY night_date
+```
 
 ## 6. Not yet
 
