@@ -229,3 +229,43 @@ def test_scheduler_reports_loaded_but_checks_failed(monkeypatch, tmp_path):
                                    tmp=str(tmp_path))
     log = open(next((tmp_path / "logs").iterdir()), encoding="utf-8").read()
     assert code == 1 and "warehouse loaded, checks failed" in log
+
+
+# --- a pull that changes the wrapper restarts it once (30 Dec 2026: the night PR #28 merged ran the old wrapper,
+# so raw capture and the replay check waited a day) ---------------------------------------------------------------
+def test_a_pull_that_changes_the_wrapper_restarts_it_once_in_the_same_log(monkeypatch, tmp_path):
+    versions = iter([b"old", b"new"])
+    monkeypatch.setattr(S, "_own_code", lambda: next(versions))
+    calls = []
+    monkeypatch.setattr(S, "restart_after_pull", lambda argv, log_path: calls.append((argv, log_path)) or 7)
+    code, names = _scheduler_steps(monkeypatch, {}, argv=["--no-rents"], tmp=str(tmp_path))
+    assert code == 7, "the restarted run's exit code is the run's exit code"
+    assert names == ["doctor", "pull"], "nothing after the pull runs on the old code"
+    (argv, log_path), = calls
+    assert argv == ["--no-rents"] and os.path.dirname(log_path) == str(tmp_path / "logs")
+    assert "restarting with the new version" in open(log_path, encoding="utf-8").read()
+
+
+def test_the_restarted_run_skips_the_doctor_and_the_pull_and_appends_to_the_log(monkeypatch, tmp_path):
+    log = tmp_path / "logs" / "scrape-20261231T182300Z.log"
+    log.parent.mkdir()
+    log.write_text("first part\n", encoding="utf-8")
+    monkeypatch.setattr(S, "restart_after_pull", lambda *a: pytest.fail("restarted twice"))
+    code, names = _scheduler_steps(monkeypatch, {}, argv=["--after-pull", "--log", str(log)], tmp=str(tmp_path))
+    assert code == 0 and "doctor" not in names and "pull" not in names and names[0] == "preflight"
+    text = log.read_text(encoding="utf-8")
+    assert text.startswith("first part\n") and "restarted with the updated" in text and "\ndone:" in text
+    assert [p.name for p in log.parent.iterdir()] == [log.name], "one log per night"
+
+
+def test_an_unchanged_wrapper_is_not_restarted(monkeypatch, tmp_path):
+    monkeypatch.setattr(S, "restart_after_pull", lambda *a: pytest.fail("restarted without a change"))
+    code, names = _scheduler_steps(monkeypatch, {}, tmp=str(tmp_path))
+    assert code == 0 and names[:3] == ["doctor", "pull", "preflight"]
+
+
+def test_restart_runs_this_script_with_the_flag(monkeypatch, tmp_path):
+    seen = {}
+    monkeypatch.setattr(S.subprocess, "call", lambda cmd, cwd=None: seen.setdefault("cmd", cmd) and 5)
+    assert S.restart_after_pull(["--no-push"], "logs/x.log") == 5
+    assert seen["cmd"][1].endswith("scheduled_scrape.py") and seen["cmd"][2:] == ["--no-push", "--after-pull", "--log", "logs/x.log"]

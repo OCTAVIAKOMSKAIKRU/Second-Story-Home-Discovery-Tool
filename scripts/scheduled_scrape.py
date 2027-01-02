@@ -7,7 +7,9 @@ User-Agent, robots.txt obeyed, 30-60 s between pages, stop after two refusals (s
 
 Steps, each must pass before the next:
   0. scripts/nightly_doctor.py   repair a failed push or a stopped run's leftovers; stop, saying why, on the rest
-  1. git pull --ff-only          start from the latest main, never overwrite someone else's commit
+  1. git pull --ff-only          start from the latest main, never overwrite someone else's commit. When the pull
+                                 changed this script, the run restarts once with the new version (--after-pull),
+                                 in the same log, so a wrapper change takes effect the same night, not the next
   2. run_scrape.py               saves listings only when every gate passes; always appends a ledger record
   2b. scripts/collect_rents.py   advertised rents for the same areas (skip with --no-rents); a rejected rent run
                                  never blocks the listings, but makes the exit code 1 so it is noticed
@@ -94,6 +96,20 @@ def prune_raw(log, raw_dir, keep_days):
                    f"{len(gone)} older than {keep_days} days removed")
 
 
+def _own_code():
+    """This script's bytes: Python runs the copy it loaded at start, so a pull that changes the file only takes
+    effect in a new process."""
+    with open(os.path.abspath(__file__), "rb") as f:
+        return f.read()
+
+
+def restart_after_pull(argv, log_path):
+    """Run the updated wrapper in a new process, skipping the doctor and the pull it already passed, writing to the
+    same log. Its exit code is this run's exit code."""
+    cmd = [sys.executable, os.path.abspath(__file__), *argv, "--after-pull", "--log", log_path]
+    return subprocess.call(cmd, cwd=ROOT)
+
+
 def ledger_lines():
     if not os.path.exists(LEDGER):
         return 0
@@ -110,26 +126,40 @@ def main(argv=None):
                                                                   "HOMES_GCP_PROJECT is not set)")
     ap.add_argument("--runner", default=os.environ.get("SCRAPE_RUNNER", "local"),
                     help="label recorded in the ledger (default: local)")
+    ap.add_argument("--after-pull", action="store_true", help=argparse.SUPPRESS)   # set by restart_after_pull
+    ap.add_argument("--log", help=argparse.SUPPRESS)                             # the restarted run's log
+    argv = list(sys.argv[1:] if argv is None else argv)
     args = ap.parse_args(argv)
 
     started = datetime.now(timezone.utc)
     os.makedirs(os.path.join(ROOT, "logs"), exist_ok=True)
-    log_path = os.path.join(ROOT, "logs", f"scrape-{started:%Y%m%dT%H%M%SZ}.log")
+    log_path = args.log or os.path.join(ROOT, "logs", f"scrape-{started:%Y%m%dT%H%M%SZ}.log")
     py = sys.executable
     raw_dir = os.environ.get("SCRAPE_RAW_DIR") or os.path.join(ROOT, "raw")
     env = {**os.environ, "SCRAPE_RUNNER": args.runner, "SCRAPE_RAW_DIR": raw_dir}
 
-    with open(log_path, "w", encoding="utf-8") as log:
-        _log_line(log, f"scheduled scrape on runner '{args.runner}', {started:%Y-%m-%dT%H:%M:%SZ}")
+    with open(log_path, "a" if args.after_pull else "w", encoding="utf-8") as log:
+        if args.after_pull:
+            _log_line(log, f"restarted with the updated {os.path.basename(__file__)} after the pull, "
+                           f"{started:%Y-%m-%dT%H:%M:%SZ}")
+        else:
+            _log_line(log, f"scheduled scrape on runner '{args.runner}', {started:%Y-%m-%dT%H:%M:%SZ}")
         # The doctor repairs the known safe cases (a failed push, a stopped run's unchecked data, nightly commits
         # behind a merged PR) and stops on the rest, saying why, before the pull would fail without a reason.
-        if not args.no_git and step(log, "doctor", [py, "scripts/nightly_doctor.py", "--repair",
+        code_at_start = _own_code()
+        if not args.no_git and not args.after_pull and step(log, "doctor", [py, "scripts/nightly_doctor.py", "--repair",
                                                      "--own-log", os.path.basename(log_path)]) != 0:
             _log_line(log, "stopped: the doctor found a problem it cannot repair safely (see above); nothing scraped")
             return 1
-        if not args.no_git and step(log, "pull", ["git", "pull", "--ff-only", "origin", "main"]) != 0:
-            _log_line(log, "stopped: could not fast-forward to origin/main; nothing scraped")
-            return 1
+        if not args.no_git and not args.after_pull:
+            if step(log, "pull", ["git", "pull", "--ff-only", "origin", "main"]) != 0:
+                _log_line(log, "stopped: could not fast-forward to origin/main; nothing scraped")
+                return 1
+            if _own_code() != code_at_start:
+                # Once only: the restarted run has --after-pull, so it neither pulls nor restarts again.
+                _log_line(log, f"the pull changed {os.path.basename(__file__)}: restarting with the new version")
+                log.flush()
+                return restart_after_pull(argv, log_path)
 
         if step(log, "preflight", [py, "-c", f"import {REQUIRED_MODULES}"]) != 0:
             _log_line(log, f"stopped: {py} lacks the project's packages ({REQUIRED_MODULES}). Run this script with "
